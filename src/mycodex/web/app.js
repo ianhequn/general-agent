@@ -648,6 +648,22 @@
       };
     }
 
+    const workspaceBrowse = $('workspaceBrowse');
+    if (workspaceBrowse && window.mycodexDesktop?.pickWorkspace) {
+      workspaceBrowse.hidden = false;
+      workspaceBrowse.addEventListener('click', async () => {
+        try {
+          const selected = await window.mycodexDesktop.pickWorkspace();
+          if (selected) {
+            $('workspace').value = selected;
+            $('workspace').dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        } catch (error) {
+          addEvent('文件夹选择失败', error.message);
+        }
+      });
+    }
+
     $('runButton').addEventListener('click', async () => {
       const task = $('task').value.trim();
       if (!$('workspace').reportValidity()) return;

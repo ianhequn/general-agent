@@ -61,6 +61,10 @@
     .sub { color:var(--muted); font-size:13px; line-height:1.65; margin-top:8px; }
     .field-hint { margin-top:6px; color:var(--muted); font-size:11px; line-height:1.5; }
     .config { display:grid; grid-template-columns: 1fr 1fr; gap:15px 14px; padding:20px; border:1px solid var(--line); border-radius:11px; background:var(--white); box-shadow:var(--shadow); }
+    .workspace-picker-row { display:flex; gap:7px; }
+    .workspace-picker-row input { min-width:0; flex:1; }
+    .browse-workspace { flex:none; border:1px solid var(--line); border-radius:7px; padding:0 10px; color:var(--ink); background:#f4f6f0; font-size:11px; }
+    .browse-workspace:hover { border-color:#9aab98; background:#eaf0e7; }
     .advanced-settings { grid-column:1 / -1; min-width:0; border-top:1px solid #e8ede8; padding-top:12px; }
     .advanced-settings summary { width:fit-content; color:#52645a; font-size:11px; font-weight:700; cursor:pointer; }
     .advanced-settings summary:hover { color:#23694c; }
@@ -178,7 +182,7 @@
         <section class="center">
           <div class="title-row"><div><div class="eyebrow">LOCAL AGENT · HUMAN REVIEW</div><h1>开始一个编码任务</h1><div class="sub">描述目标，MyCodex 会在指定工作区中检查、修改并验证。</div></div></div>
           <div class="config">
-            <div><label for="workspace">工作区路径</label><input id="workspace" required placeholder="例如 D:\\projects\\my-app"></div>
+            <div><label for="workspace">工作区路径</label><div class="workspace-picker-row"><input id="workspace" required placeholder="例如 D:\\projects\\my-app"><button id="workspaceBrowse" class="browse-workspace" type="button" hidden>选择文件夹</button></div></div>
             <div><label for="provider">模型服务</label><select id="provider"></select><div class="field-hint" id="providerReadiness" role="status" aria-live="polite">检查 Provider 配置…</div></div>
             <div><label for="model">模型名称</label><input id="model" placeholder="例如 deepseek-flash"></div>
             <details class="advanced-settings" id="advancedSettings">

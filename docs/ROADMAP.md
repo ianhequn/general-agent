@@ -47,6 +47,8 @@
 | 仓库文件工具、计划与逐项审批 | 已实现；模型可检查、搜索和修改工作区，计划和文件操作受审批控制 | API/工具测试与 Chromium 浏览器 E2E |
 | Docker 命令隔离 | 已实现并通过 WSL2 与 Windows Docker Desktop live tests；默认无网络 | `tests/test_docker_isolation.py`：WSL2 13 passed；Windows Docker Desktop 12 passed、1 个 POSIX UID/GID 专属测试跳过 |
 | Web 工作台、SSE、取消与会话恢复 | 已实现 | 浏览器 E2E、HTTP/SSE 和恢复测试 |
+| Windows 桌面应用 | Electron 窗口、原生工作区选择、打包 Python sidecar 与 NSIS 安装包已构建；macOS/Linux 构建配置已准备 | Windows 窗口与 sidecar live smoke；其他平台待各自宿主机打包验收 |
+| 产品宣传网站 | 响应式产品介绍页已实现；桌面与移动视口已实测 | 静态部署入口待定 |
 | 固定任务 Evals 与发布包 | 已实现；真实模型成功率尚未测量 | Fake-model 与 Docker baseline tests、wheel 干净安装 |
 | 开源发布材料 | README、MIT License、贡献说明和安全模型已发布；GitHub 已核对为公开仓库并识别 MIT License | 已通过 |
 | 远端跨平台 CI | [workflow run #470978](https://github.com/ianhequn/general-agent/actions/runs/47097866323) 最终 success；Linux/Windows/macOS Python 矩阵、Docker isolation、Chromium/Firefox/WebKit、wheel/sdist 安装、SDK wire tests、安全扫描与 workflow lint 全部通过 | 通过 |

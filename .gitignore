@@ -36,6 +36,13 @@ dist/
 
 # Node test dependencies
 node_modules/
+desktop/node_modules/
+desktop/dist/
+desktop/release*/
+desktop/backend-build/
+desktop/backend-dist/
+desktop/.build-venv/
+desktop/*.spec
 
 # Generated model evaluation reports
 eval-results/

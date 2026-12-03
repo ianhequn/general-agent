@@ -133,7 +133,9 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Exercise local workbench acceptance flows
-        run: npm run test:browser
+        run: |
+          npm run test:browser
+          npm run test:site
 
   browser-firefox-acceptance:
     name: Firefox UI acceptance
@@ -373,7 +375,7 @@ jobs:
           go-version: "1.25.0"
 
       - name: Lint GitHub Actions workflows
-        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/ci.yml
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/*.yml
 
   openai-minimum-sdk:
     name: OpenAI minimum SDK compatibility

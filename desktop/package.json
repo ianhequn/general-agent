@@ -1,0 +1,60 @@
+{
+  "name": "mycodex-desktop",
+  "version": "0.2.0",
+  "private": true,
+  "description": "MyCodex local-first coding agent desktop app",
+  "author": "MyCodex contributors",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "npm run build:backend && electron-builder",
+    "build:backend": "python build_sidecar.py"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0"
+  },
+  "overrides": {
+    "@electron/universal": "^3.0.6",
+    "minimatch": "^11.0.10",
+    "tar": "^8.1.0"
+  },
+  "build": {
+    "appId": "dev.mycodex.desktop",
+    "productName": "MyCodex",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "backend-dist/mycodex-backend",
+        "to": "backend"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ]
+    }
+  },
+  "allowScripts": {
+    "electron": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

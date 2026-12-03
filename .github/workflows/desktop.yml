@@ -44,6 +44,10 @@ jobs:
         working-directory: desktop
         run: npm audit --audit-level=moderate
 
+      - name: Install Electron runtime
+        working-directory: desktop
+        run: node node_modules/electron/install.js
+
       - name: Build installer and Python sidecar
         working-directory: desktop
         run: npm run dist

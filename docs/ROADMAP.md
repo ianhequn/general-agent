@@ -48,8 +48,8 @@
 | Docker 命令隔离 | 已实现并通过 WSL2 与 Windows Docker Desktop live tests；默认无网络 | `tests/test_docker_isolation.py`：WSL2 13 passed；Windows Docker Desktop 12 passed、1 个 POSIX UID/GID 专属测试跳过 |
 | Web 工作台、SSE、取消与会话恢复 | 已实现 | 浏览器 E2E、HTTP/SSE 和恢复测试 |
 | 固定任务 Evals 与发布包 | 已实现；真实模型成功率尚未测量 | Fake-model 与 Docker baseline tests、wheel 干净安装 |
-| 开源发布材料 | README、MIT License、贡献说明和安全模型已齐备 | 推送后核对 GitHub 识别出的许可证、README 渲染和贡献链接 |
-| 远端跨平台 CI | [workflow run #470959](https://github.com/ianhequn/general-agent/actions/runs/47095924365) 最终 success；Linux/Windows/macOS Python 矩阵、Docker isolation、Chromium/Firefox/WebKit、wheel/sdist 安装、SDK wire tests、安全扫描与 workflow lint 全部通过 | 通过 |
+| 开源发布材料 | README、MIT License、贡献说明和安全模型已发布；GitHub 已核对为公开仓库并识别 MIT License | 已通过 |
+| 远端跨平台 CI | [workflow run #470978](https://github.com/ianhequn/general-agent/actions/runs/47097866323) 最终 success；Linux/Windows/macOS Python 矩阵、Docker isolation、Chromium/Firefox/WebKit、wheel/sdist 安装、SDK wire tests、安全扫描与 workflow lint 全部通过 | 通过 |
 
 DeepSeek `deepseek-flash` 的真实 API smoke 已通过：返回预期 `finish_task`、未执行工具，用量 1,646 输入 / 58 输出 token。OpenAI、Anthropic、Gemini 的官方 SDK fake-HTTP wire-contract 测试均通过；连接这些真实服务的 smoke 属于可选补充验证，每次都会发出 API 请求。
 

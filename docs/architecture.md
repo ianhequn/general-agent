@@ -117,7 +117,7 @@ CLI 使用同一个 Agent Loop 和 Provider / 工具实现；区别是事件输�
 
 ## Sandbox 与信任边界
 
-命令通过 Docker CLI 在一次性容器中运行。当前默认设置包括：关闭网络、只读容器根文件系统、256 MiB 临时 `/tmp`、内存/CPU/PID 限制、移除 Linux capabilities、禁止提权、仅挂载所选工作区，并限制命令与捕获输出大小。live Docker test 检查运行中容器的实际挂载元数据，确认唯一的宿主 bind mount 是所选工作区，目标为 `/workspace`；POSIX host 上容器进程使用发起进程的 UID:GID，避免以容器默认 root 创建宿主文件，并检查容器身份和新文件 ownership。Windows Docker Desktop 的 Linux 容器使用镜像默认用户；Docker Desktop 的 Linux VM 与 Windows bind-mount 权限边界见 [Docker Desktop Windows permission requirements](https://docs.docker.com/desktop/setup/install/windows-permission-requirements/)。当前没有 Windows 原生 Docker live test，尚未验证 Windows 文件分享环境下的运行行为。超时或取消会停止并清理容器。Sandbox 不会自动拉取镜像；镜像准备由显式 Web API 操作完成。
+命令通过 Docker CLI 在一次性容器中运行。当前默认设置包括：关闭网络、只读容器根文件系统、256 MiB 临时 `/tmp`、内存/CPU/PID 限制、移除 Linux capabilities、禁止提权、仅挂载所选工作区，并限制命令与捕获输出大小。live Docker test 检查运行中容器的实际挂载元数据，确认唯一的宿主 bind mount 是所选工作区，目标为 `/workspace`；POSIX host 上容器进程使用发起进程的 UID:GID，避免以容器默认 root 创建宿主文件，并检查容器身份和新文件 ownership。Windows Docker Desktop 的 Linux 容器使用镜像默认用户；Docker Desktop 的 Linux VM 与 Windows bind-mount 权限边界见 [Docker Desktop Windows permission requirements](https://docs.docker.com/desktop/setup/install/windows-permission-requirements/)。Windows Docker Desktop 4.101.0 / Engine 29.10.1 已运行 `tests/test_docker_isolation.py` live 验收，12 项通过，POSIX UID/GID 专属用例按预期跳过。超时或取消会停止并清理容器。Sandbox 不会自动拉取镜像；镜像准备由显式 Web API 操作完成。
 
 工作区挂载为可写目录，因此容器中的命令可以读取或改动该项目内的任意内容，包括 `.git` 和项目内的凭据文件。上面的敏感目录规则只约束直接文件工具，不约束用户批准后运行的命令；命令输出会进入 Agent 对话并发送给所选模型服务。Docker daemon、宿主内核、Python/Web 进程和 Provider 凭据环境均属于可信计算基。Docker Sandbox 是纵深防御，不是对抗宿主管理员或 Docker daemon 的安全虚拟机；不要把不可信仓库或不可信 Agent 任务当作安全执行环境。默认逐项审批有助于控制副作用，但不能替代代码审查。
 

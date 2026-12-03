@@ -45,15 +45,15 @@
 | --- | --- | --- |
 | 原生 Tool Calling 与可注入 Provider | 已实现；包含 OpenAI、OpenAI-compatible、Anthropic、Gemini 适配层 | Agent Loop 与 HTTP wire-contract 测试 |
 | 仓库文件工具、计划与逐项审批 | 已实现；模型可检查、搜索和修改工作区，计划和文件操作受审批控制 | API/工具测试与 Chromium 浏览器 E2E |
-| Docker 命令隔离 | 已实现并在 WSL2 Docker Engine 做过 live tests；默认无网络 | Docker live tests；Windows 原生 Docker 尚未验证 |
+| Docker 命令隔离 | 已实现并通过 WSL2 与 Windows Docker Desktop live tests；默认无网络 | `tests/test_docker_isolation.py`：WSL2 13 passed；Windows Docker Desktop 12 passed、1 个 POSIX UID/GID 专属测试跳过 |
 | Web 工作台、SSE、取消与会话恢复 | 已实现 | 浏览器 E2E、HTTP/SSE 和恢复测试 |
 | 固定任务 Evals 与发布包 | 已实现；真实模型成功率尚未测量 | Fake-model 与 Docker baseline tests、wheel 干净安装 |
 | 开源发布材料 | README、MIT License、贡献说明和安全模型已齐备 | 推送后核对 GitHub 识别出的许可证、README 渲染和贡献链接 |
-| 远端跨平台 CI | 已在公开仓库完整通过；[workflow run #470789](https://github.com/ianhequn/general-agent/actions/runs/47078932511) 的 Linux/Windows/macOS Python 矩阵、Docker isolation、Chromium/Firefox/WebKit、wheel/sdist 安装、SDK wire tests、安全扫描与 workflow lint 全部成功 | 通过 |
+| 远端跨平台 CI | [workflow run #470821](https://github.com/ianhequn/general-agent/actions/runs/47082197082) 最终 success；Linux/Windows/macOS Python 矩阵、Docker isolation、Chromium/Firefox/WebKit、wheel/sdist 安装、SDK wire tests、安全扫描与 workflow lint 全部通过 | 通过 |
 
-当前剩余发布门槛是获得 Provider 凭据后运行显式真实 API smoke test，并在 Windows Docker Desktop 上执行原生 Sandbox 验收。真实 Provider smoke 会产生 API 请求。
+当前剩余发布门槛是用真实 OpenAI、Anthropic、Gemini 凭据分别运行显式 API smoke test。真实 Provider smoke 会产生 API 请求。
 
-之后按证据推进：修复 CI/真实 Provider 暴露的问题，补做 Windows 原生 Sandbox 验收，再根据 Evals 基线决定是否值得加入 Sub-agent。不要只为“Codex 级”标签堆功能；每个新增能力都要有明确用户收益、权限边界和可重复验证。
+之后按证据推进：修复真实 Provider smoke 暴露的问题，再根据 Evals 基线决定是否值得加入 Sub-agent。不要只为“Codex 级”标签堆功能；每个新增能力都要有明确用户收益、权限边界和可重复验证。
 
 详细的当前验收状态、环境矩阵和未验证项维护在 [`PRODUCT_ACCEPTANCE.md`](PRODUCT_ACCEPTANCE.md)。
 

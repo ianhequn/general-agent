@@ -58,7 +58,7 @@
 - **CI 待远端验证**：已添加 push/PR/手动触发的 Linux、Windows、macOS 与 Python 3.11–3.14 GitHub Actions 矩阵、拉取 `python:3.12-slim` 后运行 13 项 Docker live tests 的 Docker job、固定 OpenAI Python SDK 1.66.1 的 Responses adapter/会话恢复兼容 job、安装 OpenAI/Anthropic/Gemini SDK 并运行 HTTP 协议、Gemini 请求策略和多 Provider 配置测试的 Provider job、Ubuntu Chromium/Firefox 与 macOS WebKit 浏览器验收 jobs、Linux/Windows/macOS 三平台分别构建 wheel/sdist、从 sdist 重建 wheel、检查五个 CLI 入口并启动已安装 Web smoke 的干净安装 job、本地 WSL 以 `[dev,anthropic,gemini]` 安装可选 SDK 后 provider-wire 专项测试 38 项通过、18 项 subtests 通过；根据 `pyproject.toml` 审计运行时依赖的漏洞扫描，以及固定 Bandit 1.9.4 并阻断 medium/high 静态安全发现的 job、Go 1.25.0/actionlint 1.7.12 工作流 lint job；本地以官方发布校验和验证 Windows actionlint 1.7.12 二进制并成功 lint 当前 workflow。2026-12-03 已将 checkout、setup-python、setup-node、setup-go 固定到各自经官方 GitHub API 核验的完整 40 字符发布提交 SHA，并保留版本注释；Dependabot 周更 GitHub Actions。需推送到 GitHub 后检查各 runner 和专项 job 的实际结果。
 - **依赖更新**：Dependabot 每周检查 Python、npm 和 GitHub Actions 依赖；配置文件已解析验证，远端首次运行待推送后确认。
 - **Sandbox 挂载源隔离**：实测发现含逗号的工作区路径可把宿主 `/etc` 注入 `--mount` 并让容器读取 `/etc/passwd`；现已使用 CSV 字段编码修复，live Docker 回归确认该路径只能访问工作区。该回归包含在 13 项真实 Docker 用例中。
-- **宿主文件隔离 live probe**：在 WSL2 Docker Engine 29.6.1 上直接重跑 `tests/test_docker_isolation.py`，13 项全部通过。实际容器尝试读取工作区旁、只存在于宿主的 canary 文件但读不到；同时实际执行带逗号的恶意工作区路径，确认不会把宿主 `/etc` 挂入容器。运行中的容器检查确认唯一宿主 bind mount 是指定工作区。该结果验证当前 Docker/WSL 环境，不替代尚未完成的 Windows Docker Desktop 实测。
+- **宿主文件隔离 live probe**：在 WSL2 Docker Engine 29.6.1 上直接重跑 `tests/test_docker_isolation.py`，13 项全部通过；2026-12-03 又在 Windows Docker Desktop 4.101.0 / Docker Engine 29.10.1 上运行同一文件，12 项通过、1 项跳过（该项要求 POSIX 宿主 UID/GID）。实际容器尝试读取工作区旁、只存在于宿主的 canary 文件但读不到；同时实际执行带逗号的恶意工作区路径，确认不会把宿主 `/etc` 挂入容器。运行中的容器检查确认唯一宿主 bind mount 是指定工作区。Windows 原生 Sandbox 实测已通过。
 - **宿主可执行文件与 Docker CID 文件**：Docker 和 Git 从过滤后的绝对 PATH 目录解析为完整路径，不搜索当前目录或相对 PATH 项；Agent 命令执行和工作区差异查看还会排除选定工作区。测试验证工作区同名程序不会被选中，缺少 Docker CLI 时 sandbox 会 fail closed。每个容器的 `--cidfile` 放入 owner-only 临时目录并在结束后清理，路径权限与清理有回归测试。
 - **新增安全回归**：工作区差异查看会忽略仓库配置中的 fsmonitor/untracked-cache 命令，禁用 external diff 与 textconv，并跳过继承的系统和全局 Git 配置；Git 输出采用有上限的流式读取，超限时结束进程，各操作有超时；未跟踪文件预览每个最多读取 50 KB；Agent 核心不再把工具观察值写入服务标准输出，只有 CLI 显式向 stderr 展示；跨平台单元测试通过，POSIX 恶意 fsmonitor 实测用例会在 Linux CI 运行，本机 Windows 环境跳过该实测。
 - **Provider 用量**：OpenAI Responses/Chat Completions、Anthropic Messages、Gemini Interactions 的用量映射到统一轨迹字段；缓存 token 明细按 Provider 保留，恢复会话后重新汇总，CLI 与 Web 工作台显示输入/输出 token 数。无 usage 的兼容 API 不会伪造计数，工作台标记为“未提供”。
@@ -84,7 +84,7 @@
 - **同一工作区并发保护**：CLI 和 Web 通过 `~/.mycodex/workspace-locks/` 中同一规范路径对应的 OS 文件锁互斥；Web 提交前快速检查并在 run 登记时再次原子取锁，CLI 在 Provider 初始化和轨迹写入之前取锁。重复占用返回 HTTP 409 或清晰 CLI 错误；Agent 完成、失败、取消及 worker 启动失败都会释放 lease。测试覆盖 Windows 与 POSIX 锁、真实子进程抢锁/释放后重入、Web 预检、登记竞态及 CLI 拒绝且不覆盖轨迹。锁仅协调 MyCodex 进程，不阻止用户或其他程序直接改文件。
 - **Provider URL 凭据保护**：Provider URL 在 SDK 初始化前校验；userinfo、fragment 和 `api_key` / `x-api-key` / token / secret 等查询参数会被拒绝，错误不回显凭据，Web API 不创建轨迹。正常 API 版本查询参数仍可使用。
 - **浏览器偏好凭据清理**：Base URL 偏好允许非敏感 API 版本参数，但不写入含凭据的 userinfo/query/fragment；启动时会清除旧版本 localStorage 中不安全的 URL；打开旧轨迹时不把不安全 Base URL 填回表单。Chromium E2E 验证新增输入过滤与旧偏好清理。
-- **尚未验收**：真实 OpenAI、Anthropic、Gemini Provider API；Windows 原生 Docker Desktop Sandbox。远端 Linux/Windows/macOS CI、Docker live tests、Chromium/Firefox/WebKit E2E 和干净安装均已在同一轮 GitHub Actions 中通过。
+- **尚未验收**：真实 OpenAI、Anthropic、Gemini Provider API。Windows Docker Desktop Sandbox 已完成 live 验收。最新远端 workflow run #470821 最终 success，Linux/Windows/macOS CI、Docker live tests、Chromium/Firefox/WebKit E2E 和干净安装全部通过。
 - **请求边界**：Provider 请求受 `MYCODEX_API_TIMEOUT_SECONDS` 控制（默认 120 秒）；OpenAI、Anthropic、Gemini SDK 自动重试均关闭，因此 Agent API 调用计数与实际发出请求数一致。Gemini 使用 `HttpRetryOptions(attempts=1)`，含 503 的 fake-HTTP 回归确认只发起一次请求。用户取消会立即结束 Agent 处理，并关闭已打开的本地 Provider SDK 流；若取消发生在流建立期间，流句柄返回后立即关闭，迟到结果不会触发工具调用。关闭本地连接不能保证服务端停止生成或停止计费。
 - **发布前剩余门槛**：
 
@@ -93,8 +93,8 @@
   | 许可证 | MIT License 已加入仓库并映射到 wheel metadata 与 sdist | 通过 |
   | README | 已写明产品能力、安装、Provider 配置、安全边界、学习路径和贡献入口 | 随发布内容提供 |
   | 真实 Provider | 官方 SDK Fake HTTP wire-contract 测试通过；未调用真实服务 | 仓库所有者提供可用 Provider 配置并同意发起请求；记录各 Provider 的 smoke 结果，不保存密钥 |
-  | 远端 CI | 2026-12-03 的 [workflow run #470789](https://github.com/ianhequn/general-agent/actions/runs/47078932511) 最终结论为 success；Linux/Windows/macOS Python 矩阵、Docker live isolation（13 项）、Chromium/Firefox/WebKit、wheel/sdist 干净安装、SDK 协议、安全扫描和 workflow lint 全部通过 | 通过 |
-  | Windows Docker | WSL2 Docker live isolation 通过；本机 Windows 没有 Docker CLI | 在 Windows Docker Desktop 环境执行并记录容器隔离、工作区挂载、取消清理验收 |
+  | 远端 CI | [workflow run #470821](https://github.com/ianhequn/general-agent/actions/runs/47082197082) 最终 success；Linux/Windows/macOS Python 矩阵、Docker isolation、Chromium/Firefox/WebKit、wheel/sdist 安装、SDK 协议、安全扫描和 workflow lint 全部通过 | 通过 |
+  | Windows Docker | Windows Docker Desktop 4.101.0 / Engine 29.10.1；`tests/test_docker_isolation.py` 12 passed、1 个 POSIX UID/GID 专属测试跳过 | 通过 |
 
   仓库产品改动已提交到公开仓库 `main`；本地分支与远端 `main` 已同步。CI 结论以 GitHub Actions 的最终 workflow 状态为准。
 

@@ -51,7 +51,7 @@
 | 开源发布材料 | README、MIT License、贡献说明和安全模型已齐备 | 推送后核对 GitHub 识别出的许可证、README 渲染和贡献链接 |
 | 远端跨平台 CI | [workflow run #470821](https://github.com/ianhequn/general-agent/actions/runs/47082197082) 最终 success；Linux/Windows/macOS Python 矩阵、Docker isolation、Chromium/Firefox/WebKit、wheel/sdist 安装、SDK wire tests、安全扫描与 workflow lint 全部通过 | 通过 |
 
-当前剩余发布门槛是用真实 OpenAI、Anthropic、Gemini 凭据分别运行显式 API smoke test。真实 Provider smoke 会产生 API 请求。
+DeepSeek `deepseek-flash` 的真实 API smoke 已通过：返回预期 `finish_task`、未执行工具，用量 1,646 输入 / 58 输出 token。当前剩余 Provider 验收是用真实 OpenAI、Anthropic、Gemini 凭据分别运行显式 API smoke test；每次 smoke 都会发出 API 请求。
 
 之后按证据推进：修复真实 Provider smoke 暴露的问题，再根据 Evals 基线决定是否值得加入 Sub-agent。不要只为“Codex 级”标签堆功能；每个新增能力都要有明确用户收益、权限边界和可重复验证。
 

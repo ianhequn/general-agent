@@ -161,7 +161,15 @@ def evaluate_case(
             original_files[relative_name] = encoded
 
         sandbox = sandbox_factory(image=sandbox_image, network_enabled=False)
-        baseline = sandbox.run(case.verify_command, workspace, timeout)
+        # Baseline commands may create caches or other files. Keep those side effects
+        # out of the workspace that the Agent must repair and verify.
+        with tempfile.TemporaryDirectory(prefix=f"mycodex-eval-baseline-{case.id}-") as baseline_temporary:
+            baseline_workspace = Path(baseline_temporary)
+            for relative_name, content in original_files.items():
+                path = baseline_workspace.joinpath(*PurePosixPath(relative_name).parts)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            baseline = sandbox.run(case.verify_command, baseline_workspace, timeout)
         if baseline.get("timed_out") or baseline.get("returncode") in {None, 125, 126, 127}:
             raise RuntimeError(
                 f"Evaluation infrastructure failed before case {case.id!r}; check Docker and the sandbox image."

@@ -35,9 +35,11 @@ class FakeSandbox:
         assert image == "test-image"
         assert network_enabled is False
         self.calls = []
+        self.workspaces = []
 
-    def run(self, command, _workspace, _timeout, _cancel_event=None, on_output=None):
+    def run(self, command, workspace, _timeout, _cancel_event=None, on_output=None):
         self.calls.append(command)
+        self.workspaces.append(workspace)
         if on_output:
             on_output("eval sandbox output\n")
         return {
@@ -292,6 +294,8 @@ def test_eval_measures_agent_and_independently_verifies_fix(tmp_path):
     assert case_result["verification_returncode"] == 0
     assert len(sandboxes) == 1
     assert len(sandboxes[0].calls) == 3
+    assert sandboxes[0].workspaces[0] != sandboxes[0].workspaces[1]
+    assert sandboxes[0].workspaces[1] == sandboxes[0].workspaces[2]
 
 
 def test_eval_rejects_a_fixture_that_already_passes_without_spending_model_calls():

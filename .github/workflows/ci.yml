@@ -1,0 +1,398 @@
+name: Python CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} · Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: ubuntu-latest
+            python-version: "3.14"
+          - os: windows-latest
+            python-version: "3.11"
+          - os: windows-latest
+            python-version: "3.14"
+          - os: macos-latest
+            python-version: "3.11"
+          - os: macos-latest
+            python-version: "3.14"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package and test dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Build wheel
+        run: python -m pip wheel . --no-deps --wheel-dir dist
+
+  docker-sandbox:
+    name: Docker sandbox isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install package and test dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Verify Docker Engine
+        run: docker info
+
+      - name: Pull sandbox image
+        run: docker pull python:3.12-slim
+
+      - name: Run live isolation tests
+        run: python -m pytest tests/test_docker_isolation.py -q
+
+  provider-wire:
+    name: Provider SDK HTTP contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install all provider SDKs and test dependencies
+        run: python -m pip install -e ".[dev,anthropic,gemini]"
+
+      - name: Verify provider SDK HTTP contracts without API credentials
+        run: python -m pytest tests/test_provider_wire.py tests/test_provider_adapters.py tests/test_gemini_adapter.py -q
+
+  browser-acceptance:
+    name: Chromium UI acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install package and browser dependencies
+        run: |
+          python -m pip install -e ".[dev]"
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Exercise local workbench acceptance flows
+        run: npm run test:browser
+
+  browser-firefox-acceptance:
+    name: Firefox UI acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install package and Firefox browser
+        run: |
+          python -m pip install -e ".[dev]"
+          npm ci
+          npx playwright install --with-deps firefox
+
+      - name: Exercise local workbench in Firefox
+        run: MYCODEX_BROWSER_ENGINE=firefox npm run test:browser
+
+  browser-webkit-acceptance:
+    name: WebKit UI acceptance
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install package and WebKit browser
+        run: |
+          python -m pip install -e ".[dev]"
+          npm ci
+          npx playwright install webkit
+
+      - name: Exercise local workbench in WebKit
+        run: MYCODEX_BROWSER_ENGINE=webkit npm run test:browser
+
+  wheel-install:
+    name: Clean wheel installation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel and source distribution
+        run: |
+          python -m pip install build
+          python -m build --wheel --sdist --outdir dist
+
+      - name: Install wheel and verify package entry points and assets
+        run: |
+          python -m venv .wheel-venv
+          .wheel-venv/bin/python -m pip install dist/*.whl
+          .wheel-venv/bin/python -c "from importlib.resources import files; root=files('mycodex'); html=root.joinpath('web', 'index.html').read_text(encoding='utf-8'); assert 'id=\"advancedSettings\"' in html; assert '文件查看和编辑由本机 Web 进程直接在所选工作区内执行' in html; assert root.joinpath('web', 'app.js').is_file(); assert root.joinpath('data', 'eval_cases.json').is_file()"
+          .wheel-venv/bin/python -c "from mycodex.eval_runner import list_cases; assert {'nested-settings-merge', 'markdown-toc-fences'} <= {case['id'] for case in list_cases()}"
+          .wheel-venv/bin/mycodex --help
+          .wheel-venv/bin/mycodex-web --help
+          .wheel-venv/bin/mycodex-provider-smoke --help
+          .wheel-venv/bin/mycodex-eval --help
+          .wheel-venv/bin/mycodex-doctor --help
+          .wheel-venv/bin/python scripts/smoke_installed_web.py
+          .wheel-venv/bin/python -m pip wheel dist/*.tar.gz --no-deps --wheel-dir dist/from-sdist
+          .wheel-venv/bin/python -m pip install --no-deps --force-reinstall dist/from-sdist/*.whl
+          .wheel-venv/bin/python -c "from importlib.resources import files; root=files('mycodex'); html=root.joinpath('web', 'index.html').read_text(encoding='utf-8'); assert 'id=\"advancedSettings\"' in html; assert '文件查看和编辑由本机 Web 进程直接在所选工作区内执行' in html; assert root.joinpath('web', 'app.js').is_file(); assert root.joinpath('data', 'eval_cases.json').is_file()"
+          .wheel-venv/bin/python -c "from mycodex.eval_runner import list_cases; assert {'nested-settings-merge', 'markdown-toc-fences'} <= {case['id'] for case in list_cases()}"
+          .wheel-venv/bin/mycodex --help
+          .wheel-venv/bin/mycodex-web --help
+          .wheel-venv/bin/mycodex-provider-smoke --help
+          .wheel-venv/bin/mycodex-eval --help
+          .wheel-venv/bin/mycodex-doctor --help
+          .wheel-venv/bin/python scripts/smoke_installed_web.py
+
+  wheel-install-windows:
+    name: Clean Windows wheel installation
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel and source distribution
+        run: |
+          python -m pip install build
+          python -m build --wheel --sdist --outdir dist
+
+      - name: Install wheel and smoke the packaged Web app
+        run: |
+          python -m venv .wheel-venv
+          $wheel = Get-ChildItem dist -Filter *.whl | Select-Object -First 1 -ExpandProperty FullName
+          .\.wheel-venv\Scripts\python.exe -m pip install $wheel
+          .\.wheel-venv\Scripts\mycodex.exe --help
+          .\.wheel-venv\Scripts\mycodex-web.exe --help
+          .\.wheel-venv\Scripts\mycodex-provider-smoke.exe --help
+          .\.wheel-venv\Scripts\mycodex-eval.exe --help
+          .\.wheel-venv\Scripts\mycodex-doctor.exe --help
+          .\.wheel-venv\Scripts\python.exe scripts/smoke_installed_web.py
+
+      - name: Rebuild wheel from sdist and smoke the installed app
+        run: |
+          New-Item -ItemType Directory -Path dist\from-sdist -Force | Out-Null
+          .\.wheel-venv\Scripts\python.exe -m pip wheel dist\*.tar.gz --no-deps --wheel-dir dist\from-sdist
+          .\.wheel-venv\Scripts\python.exe -m pip install --no-deps --force-reinstall dist\from-sdist\*.whl
+          .\.wheel-venv\Scripts\python.exe scripts/smoke_installed_web.py
+
+  wheel-install-macos:
+    name: Clean macOS wheel installation
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel and source distribution
+        run: |
+          python -m pip install build
+          python -m build --wheel --sdist --outdir dist
+
+      - name: Install wheel and smoke the packaged Web app
+        run: |
+          python -m venv .wheel-venv
+          .wheel-venv/bin/python -m pip install dist/*.whl
+          .wheel-venv/bin/mycodex --help
+          .wheel-venv/bin/mycodex-web --help
+          .wheel-venv/bin/mycodex-provider-smoke --help
+          .wheel-venv/bin/mycodex-eval --help
+          .wheel-venv/bin/mycodex-doctor --help
+          .wheel-venv/bin/python scripts/smoke_installed_web.py
+
+      - name: Rebuild wheel from sdist and smoke the installed app
+        run: |
+          mkdir -p dist/from-sdist
+          .wheel-venv/bin/python -m pip wheel dist/*.tar.gz --no-deps --wheel-dir dist/from-sdist
+          .wheel-venv/bin/python -m pip install --no-deps --force-reinstall dist/from-sdist/*.whl
+          .wheel-venv/bin/python scripts/smoke_installed_web.py
+
+  dependency-audit:
+    name: Runtime dependency vulnerability audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the audit tool
+        run: python -m pip install pip-audit
+
+      - name: Audit declared runtime dependencies
+        run: python scripts/audit_dependencies.py
+
+  static-security:
+    name: Python static security scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install Bandit
+        run: python -m pip install bandit==1.9.4
+
+      - name: Fail on medium and high severity findings
+        run: bandit --severity-level medium -q -r src/mycodex scripts
+
+  workflow-lint:
+    name: GitHub Actions workflow lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: "1.25.0"
+
+      - name: Lint GitHub Actions workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/ci.yml
+
+  openai-minimum-sdk:
+    name: OpenAI minimum SDK compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install minimum supported OpenAI SDK
+        run: python -m pip install -e ".[dev]" openai==1.66.1
+
+      - name: Test Responses API adapter and session resume
+        run: python -m pytest tests/test_provider_adapters.py tests/test_openai_responses_resume.py -q

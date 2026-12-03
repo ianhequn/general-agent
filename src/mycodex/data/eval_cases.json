@@ -1,0 +1,75 @@
+[
+  {
+    "id": "calculator-add",
+    "task": "Fix add() so it performs addition. Do not modify the provided tests. Run the existing unittest suite and verify it passes.",
+    "files": {
+      "calculator.py": "def add(left, right):\n    return left - right\n",
+      "test_calculator.py": "import unittest\n\nfrom calculator import add\n\n\nclass AddTests(unittest.TestCase):\n    def test_positive_values(self):\n        self.assertEqual(add(2, 3), 5)\n\n    def test_negative_value(self):\n        self.assertEqual(add(-4, 1), -3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "verify_command": "python -m unittest -v",
+    "baseline_markers": [
+      "AssertionError"
+    ],
+    "required_content": {
+      "calculator.py": [
+        "return left + right"
+      ]
+    },
+    "immutable_files": [
+      "test_calculator.py"
+    ]
+  },
+  {
+    "id": "safe-division",
+    "task": "Update safe_divide() so a zero denominator returns None and all other divisions return the normal numeric result. Do not modify the provided tests. Run the existing unittest suite and verify it passes.",
+    "files": {
+      "calculator.py": "def safe_divide(numerator, denominator):\n    return numerator / denominator\n",
+      "test_calculator.py": "import unittest\n\nfrom calculator import safe_divide\n\n\nclass SafeDivideTests(unittest.TestCase):\n    def test_regular_division(self):\n        self.assertEqual(safe_divide(9, 3), 3)\n\n    def test_zero_denominator(self):\n        self.assertIsNone(safe_divide(9, 0))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "verify_command": "python -m unittest -v",
+    "baseline_markers": [
+      "ZeroDivisionError"
+    ],
+    "required_content": {
+      "calculator.py": [
+        "if denominator == 0:",
+        "return None"
+      ]
+    },
+    "immutable_files": [
+      "test_calculator.py"
+    ]
+  },
+  {
+    "id": "nested-settings-merge",
+    "task": "Fix merge_settings() so a partial nested editor override preserves unspecified default editor options. Preserve top-level override behavior. Do not modify the provided tests. Run the unittest suite and verify all cases pass.",
+    "files": {
+      "settings.py": "DEFAULTS = {\n    \"theme\": \"light\",\n    \"editor\": {\n        \"tab_size\": 4,\n        \"insert_spaces\": True,\n    },\n}\n\n\ndef merge_settings(user_settings):\n    result = DEFAULTS.copy()\n    result.update(user_settings)\n    return result\n",
+      "test_settings.py": "import unittest\n\nfrom settings import DEFAULTS, merge_settings\n\n\nclass MergeSettingsTests(unittest.TestCase):\n    def test_defaults_are_preserved(self):\n        self.assertEqual(merge_settings({}), DEFAULTS)\n\n    def test_partial_nested_override_keeps_other_defaults(self):\n        self.assertEqual(\n            merge_settings({\"editor\": {\"tab_size\": 2}}),\n            {\"theme\": \"light\", \"editor\": {\"tab_size\": 2, \"insert_spaces\": True}},\n        )\n\n    def test_nested_and_top_level_overrides_are_combined(self):\n        self.assertEqual(\n            merge_settings({\"theme\": \"dark\", \"editor\": {\"insert_spaces\": False}}),\n            {\"theme\": \"dark\", \"editor\": {\"tab_size\": 4, \"insert_spaces\": False}},\n        )\n\n    def test_merge_does_not_mutate_defaults(self):\n        merge_settings({\"editor\": {\"tab_size\": 2}})\n        self.assertEqual(DEFAULTS[\"editor\"][\"tab_size\"], 4)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "verify_command": "python -m unittest -v",
+    "baseline_markers": [
+      "AssertionError"
+    ],
+    "required_content": {},
+    "immutable_files": [
+      "test_settings.py"
+    ]
+  },
+  {
+    "id": "markdown-toc-fences",
+    "task": "Fix generate_toc() in markdown_toc.py. Include ATX headings with levels 1 through 6, ignore headings inside backtick or tilde fenced code blocks, and match a closing fence only when it uses the same marker and is at least as long as the opening fence. Trim optional closing # marks from heading titles. Generate lowercase slugs by replacing each run of non-ASCII-alphanumeric characters with one hyphen and trimming hyphens. For duplicate slugs, append -1, -2, and so on in document order. Indent each TOC entry by two spaces per heading level below level 1. Keep test_markdown_toc.py unchanged, run the unittest suite, and verify it passes.",
+    "files": {
+      "markdown_toc.py": "import re\n\ndef generate_toc(markdown):\n    entries = []\n    for line in markdown.splitlines():\n        match = re.match(r\"^ {0,3}(#{1,6})[ \\t]+(.+?)\\s*#*\\s*$\", line)\n        if match:\n            level = len(match.group(1))\n            title = match.group(2).strip()\n            slug = re.sub(r\"[^a-z0-9]+\", \"-\", title.lower()).strip(\"-\")\n            entries.append(\"  \" * (level - 1) + f\"- [{title}](#{slug})\")\n    return \"\\n\".join(entries)\n",
+      "test_markdown_toc.py": "import unittest\n\nfrom markdown_toc import generate_toc\n\n\nclass MarkdownTocTests(unittest.TestCase):\n    def test_ignores_fenced_code_and_makes_duplicate_slugs_unique(self):\n        markdown = (\n            \"# Overview\\n\"\n            \"## API `v1`\\n\"\n            \"```python\\n\"\n            \"# Fake heading\\n\"\n            \"~~~\\n\"\n            \"## Mismatched fence\\n\"\n            \"``\\n\"\n            \"### Too-short closer\\n\"\n            \"````\\n\"\n            \"## API v1\\n\"\n            \"~~~text\\n\"\n            \"### Also fake\\n\"\n            \"```\\n\"\n            \"#### Mismatched closer\\n\"\n            \"~~~~\\n\"\n            \"### Details ###\\n\"\n        )\n        self.assertEqual(\n            generate_toc(markdown),\n            \"- [Overview](#overview)\\n\"\n            \"  - [API `v1`](#api-v1)\\n\"\n            \"  - [API v1](#api-v1-1)\\n\"\n            \"    - [Details](#details)\",\n        )\n\n    def test_heading_levels_and_punctuation_slugs(self):\n        markdown = \"## Release: v1.0!\\n#### API\\n\"\n        self.assertEqual(\n            generate_toc(markdown),\n            \"  - [Release: v1.0!](#release-v1-0)\\n\"\n            \"      - [API](#api)\",\n        )\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "verify_command": "python -m unittest -v",
+    "baseline_markers": [
+      "AssertionError"
+    ],
+    "required_content": {},
+    "immutable_files": [
+      "test_markdown_toc.py"
+    ]
+  }
+]

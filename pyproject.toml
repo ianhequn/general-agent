@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mycodex-agent"
+version = "0.1.0"
+description = "A local, inspectable coding-agent harness with approval and Docker sandboxing"
+requires-python = ">=3.11"
+readme = "readme.md"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+  "openai>=1.66.1",
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.30.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/ianhequn/general-agent"
+Repository = "https://github.com/ianhequn/general-agent"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0", "httpx>=0.27.0"]
+anthropic = ["anthropic>=0.50.0"]
+gemini = ["google-genai>=2.0.0"]
+
+[project.scripts]
+mycodex = "mycodex.agent:main"
+mycodex-web = "mycodex.app:main"
+mycodex-provider-smoke = "mycodex.smoke:main"
+mycodex-eval = "mycodex.eval_runner:main"
+mycodex-doctor = "mycodex.diagnostics:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mycodex = ["web/*.html", "web/*.js", "data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "01-minimal-agent/tests"]
+pythonpath = ["src", "01-minimal-agent"]

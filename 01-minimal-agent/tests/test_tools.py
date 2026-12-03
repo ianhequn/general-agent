@@ -1,11 +1,19 @@
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools import dispatch_tool
+
+
+class FakeSandbox:
+    def __init__(self, result):
+        self.result = result
+        self.calls = []
+
+    def run(self, command, workspace, timeout, cancel_event=None):
+        self.calls.append((command, workspace, timeout))
+        return self.result
 
 
 class ToolDispatchTests(unittest.TestCase):
@@ -16,58 +24,85 @@ class ToolDispatchTests(unittest.TestCase):
     def tearDown(self):
         self.temp_directory.cleanup()
 
-    def dispatch(self, name, arguments, timeout=3):
-        return dispatch_tool(name, json.dumps(arguments), self.workspace, timeout)
+    def dispatch_with(self, sandbox, command="echo hello", timeout=3):
+        return dispatch_tool(
+            "run_command",
+            json.dumps({"command": command}),
+            self.workspace,
+            timeout,
+            sandbox=sandbox,
+        )
 
-    def python_command(self, source):
-        return f'"{sys.executable}" -c "{source}"'
+    def test_run_command_forwards_command_workspace_and_timeout(self):
+        expected = {
+            "ok": True,
+            "output": "tool works",
+            "returncode": 0,
+            "timed_out": False,
+        }
+        sandbox = FakeSandbox(expected)
 
-    def test_run_command_returns_output_for_success(self):
-        result = self.dispatch("run_command", {
-            "command": self.python_command("print('tool works')"),
-        })
+        result = self.dispatch_with(sandbox, "python -c print(42)", timeout=8)
 
-        self.assertTrue(result["ok"])
-        self.assertEqual(result["returncode"], 0)
-        self.assertFalse(result["timed_out"])
-        self.assertIn("tool works", result["output"])
+        self.assertIs(result, expected)
+        self.assertEqual(sandbox.calls, [("python -c print(42)", self.workspace, 8)])
 
-    def test_run_command_keeps_output_and_returncode_for_failure(self):
-        result = self.dispatch("run_command", {
-            "command": self.python_command("import sys; print('expected failure'); sys.exit(7)"),
-        })
+    def test_run_command_preserves_nonzero_exit_result(self):
+        expected = {
+            "ok": False,
+            "output": "expected failure",
+            "returncode": 7,
+            "timed_out": False,
+        }
 
-        self.assertFalse(result["ok"])
+        result = self.dispatch_with(FakeSandbox(expected))
+
+        self.assertEqual(result, expected)
         self.assertEqual(result["returncode"], 7)
-        self.assertFalse(result["timed_out"])
-        self.assertIn("expected failure", result["output"])
 
-    def test_run_command_reports_timeout(self):
-        result = self.dispatch("run_command", {
-            "command": self.python_command("import time; time.sleep(2)"),
-        }, timeout=1)
+    def test_run_command_preserves_timeout_result(self):
+        expected = {
+            "ok": False,
+            "output": "partial output",
+            "returncode": None,
+            "timed_out": True,
+        }
 
-        self.assertFalse(result["ok"])
-        self.assertIsNone(result["returncode"])
+        result = self.dispatch_with(FakeSandbox(expected), timeout=1)
+
+        self.assertEqual(result, expected)
         self.assertTrue(result["timed_out"])
 
-    def test_rejects_invalid_json(self):
-        result = dispatch_tool("run_command", "{not json", self.workspace, 3)
+    def test_rejects_invalid_json_before_invoking_sandbox(self):
+        sandbox = FakeSandbox({"ok": True})
+
+        result = dispatch_tool("run_command", "{not json", self.workspace, 3, sandbox)
 
         self.assertFalse(result["ok"])
         self.assertIn("Invalid tool arguments JSON", result["error"])
+        self.assertEqual(sandbox.calls, [])
 
     def test_rejects_unknown_tool(self):
-        result = self.dispatch("delete_everything", {"command": "echo no"})
+        result = dispatch_tool(
+            "delete_everything",
+            json.dumps({"command": "echo no"}),
+            self.workspace,
+            3,
+        )
 
         self.assertFalse(result["ok"])
         self.assertEqual(result["error"], "Unknown tool: delete_everything")
 
     def test_finish_task_rejects_empty_or_extra_arguments(self):
-        empty_result = self.dispatch("finish_task", {"summary": ""})
-        extra_result = self.dispatch("finish_task", {
-            "summary": "done", "unexpected": True,
-        })
+        empty_result = dispatch_tool(
+            "finish_task", json.dumps({"summary": ""}), self.workspace, 3
+        )
+        extra_result = dispatch_tool(
+            "finish_task",
+            json.dumps({"summary": "done", "unexpected": True}),
+            self.workspace,
+            3,
+        )
 
         self.assertFalse(empty_result["ok"])
         self.assertIn("non-empty", empty_result["error"])

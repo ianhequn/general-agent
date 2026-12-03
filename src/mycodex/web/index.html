@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyCodex</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1b2922;
+      --muted: #69766d;
+      --line: #dce3dc;
+      --paper: #f1f3ed;
+      --white: #fcfdfa;
+      --sidebar: #17241e;
+      --green: #23694c;
+      --green-soft: #e4f0e7;
+      --amber: #925013;
+      --amber-soft: #fff1dc;
+      --red: #a7433b;
+      --shadow: 0 12px 30px rgba(28, 48, 36, .055);
+      --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 74% 0%, rgba(218, 231, 216, .48), transparent 36%), var(--paper);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    body { background: radial-gradient(ellipse at 76% 0%, rgba(218, 231, 216, .5), transparent 34%), var(--paper); }
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 246px minmax(0, 1fr); }
+    aside { background: var(--sidebar); color: #e9eee9; padding: 25px 16px; display: flex; flex-direction: column; gap: 25px; border-right:1px solid #26362d; }
+    .brand { display:flex; align-items:center; gap:11px; padding: 0 9px; font-size: 15px; font-weight: 700; letter-spacing:.01em; }
+    .brand-mark { width: 29px; height:29px; border-radius: 8px 8px 8px 3px; display:grid; place-items:center; background:#c5d789; color:#203328; font-weight:850; box-shadow:0 3px 12px rgba(197,215,137,.18); }
+    .new-task { width:100%; border:1px solid #53665a; background:#24342b; color:white; text-align:left; padding:11px 13px; border-radius:8px; transition:background .16s ease,border-color .16s ease,transform .16s ease; }
+    .new-task:hover { background:#2c4034; border-color:#829487; transform:translateY(-1px); }
+    .nav-label { padding: 0 10px; color:#a2b2a7; text-transform:uppercase; font:700 10px/1.4 var(--mono); letter-spacing:.1em; }
+    .nav-item { margin-top:7px; padding:10px; border-radius:7px; color:#d4ddd7; font-size:13px; }
+    .nav-item.active { background:#30443a; color:white; box-shadow:inset 2px 0 #c5d789; }
+    .history-list { display:flex; flex-direction:column; gap:4px; margin-top:8px; max-height:42vh; overflow:auto; }
+    .history-row { display:flex; align-items:stretch; gap:3px; min-width:0; }
+    .history-item { flex:1; min-width:0; width:auto; border:0; border-radius:6px; padding:9px 10px; color:#cbd5ce; background:transparent; text-align:left; font-size:11px; line-height:1.5; overflow:hidden; }
+    .history-item:hover { background:#283a30; }
+    .history-delete { flex:0 0 auto; border:0; border-radius:6px; padding:0 7px; color:#b9c5bd; background:transparent; font-size:10px; }
+    .history-delete:hover:not(:disabled) { color:#fff; background:#593b37; }
+    .history-delete:disabled { opacity:.45; cursor:not-allowed; }
+    .side-foot { margin-top:auto; border-top:1px solid #35483d; padding:15px 9px 0; color:#b7c2bb; font-size:11px; line-height:1.7; }
+    main { min-width:0; display:flex; flex-direction:column; }
+    header { min-height:66px; padding:0 36px; border-bottom:1px solid rgba(211,221,212,.9); background:rgba(252,253,250,.82); display:flex; align-items:center; justify-content:space-between; gap:20px; backdrop-filter:blur(14px); }
+    .crumb { font-size:12px; color:var(--muted); letter-spacing:.015em; }
+    .health { display:flex; align-items:center; gap:9px; color:#53645a; font-size:11px; font-weight:600; }
+    .dot { width:8px; height:8px; border-radius:50%; background:#92a29a; }
+    .dot.live { background:#32966c; box-shadow:0 0 0 4px #e3f2e9; }
+    .layout { width:min(1540px, 100%); margin:0 auto; padding:35px 40px 48px; display:grid; grid-template-columns:minmax(0, 1fr) 326px; gap:28px; align-items:start; }
+    .center { min-width:0; }
+    .title-row { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; margin:0 0 23px; }
+    .eyebrow { margin-bottom:10px; color:#5c765f; font:700 10px/1.3 var(--mono); letter-spacing:.13em; text-transform:uppercase; }
+    h1 { margin:0; font-size:27px; line-height:1.25; font-weight:680; letter-spacing:-.035em; }
+    .sub { color:var(--muted); font-size:13px; line-height:1.65; margin-top:8px; }
+    .field-hint { margin-top:6px; color:var(--muted); font-size:11px; line-height:1.5; }
+    .config { display:grid; grid-template-columns: 1fr 1fr; gap:15px 14px; padding:20px; border:1px solid var(--line); border-radius:11px; background:var(--white); box-shadow:var(--shadow); }
+    .advanced-settings { grid-column:1 / -1; min-width:0; border-top:1px solid #e8ede8; padding-top:12px; }
+    .advanced-settings summary { width:fit-content; color:#52645a; font-size:11px; font-weight:700; cursor:pointer; }
+    .advanced-settings summary:hover { color:#23694c; }
+    .advanced-grid { display:grid; grid-template-columns:1fr 1fr; gap:15px 14px; padding-top:14px; }
+    .network-field { display:flex; align-items:end; padding-bottom:10px; }
+    .network-field label { display:flex; align-items:center; gap:8px; margin:0; font-size:12px; }
+    label { display:block; color:#4f6156; font-size:12px; font-weight:700; margin-bottom:7px; }
+    input, select, textarea { width:100%; border:1px solid #d5ded6; border-radius:7px; background:#fff; color:var(--ink); padding:10px 11px; outline:none; transition:border-color .16s ease,box-shadow .16s ease; }
+    input:focus, select:focus, textarea:focus { border-color:#43896a; box-shadow:0 0 0 3px #e8f3ec; }
+    .span2 { grid-column:1 / -1; }
+    .task-box { margin-top:18px; background:var(--white); border:1px solid #d8e0d8; border-radius:11px; padding:17px; box-shadow:var(--shadow); }
+    textarea { resize:vertical; min-height:112px; border:0; padding:7px 5px; line-height:1.65; }
+    textarea:focus { box-shadow:none; }
+    .task-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid #e8ede8; padding-top:13px; }
+    .hint { color:var(--muted); font-size:11px; }
+    .primary { border:0; border-radius:7px; background:#23694c; color:white; padding:10px 16px; font-size:12px; font-weight:700; box-shadow:0 4px 10px rgba(35,105,76,.14); transition:background .16s ease,transform .16s ease,box-shadow .16s ease; }
+    .primary:hover { background:#194f39; transform:translateY(-1px); box-shadow:0 6px 14px rgba(35,105,76,.2); }
+    .primary:disabled { opacity:.55; cursor:wait; }
+    :focus-visible { outline:3px solid #9bcdb1; outline-offset:2px; }
+    #sandboxImage { min-width:0; }
+    #pullImage { flex:0 0 auto; min-width:64px; white-space:nowrap; }
+    .section-head { margin:31px 0 12px; display:flex; align-items:center; justify-content:space-between; }
+    .section-tools { display:flex; align-items:center; gap:10px; }
+    .jump-latest { border:1px solid #9eb9a7; border-radius:999px; padding:5px 10px; color:#24583e; background:#eef5ef; font-size:11px; font-weight:650; }
+    .jump-latest:hover { background:#e0eee3; }
+    h2 { margin:0; font-size:13px; font-weight:700; letter-spacing:.01em; }
+    .timeline { display:flex; flex-direction:column; gap:10px; }
+    .empty { border:1px dashed #cdd9cf; border-radius:10px; padding:29px 22px; color:#6d7b71; text-align:center; font-size:12px; line-height:1.7; background:rgba(252,253,250,.62); }
+    .event { border:1px solid var(--line); border-radius:9px; background:var(--white); overflow:hidden; box-shadow:0 3px 12px rgba(28,48,36,.035); }
+    .event-top { display:flex; justify-content:space-between; gap:12px; padding:10px 12px; font-size:12px; font-weight:650; }
+    .event-body { padding:0 12px 12px; color:#4c5750; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .command { font:12px/1.55 var(--mono); color:#26312a; background:#f2f5f2; padding:11px; border-radius:5px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .tool-output { max-height:260px; overflow:auto; margin:0; padding:11px; border-radius:5px; background:#17221b; color:#e5eee7; font:12px/1.55 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
+    .approval { border-color:#edc89e; }
+    .approval .event-top { background:var(--amber-soft); color:var(--amber); }
+    .patch-preview { max-height:320px; overflow:auto; border:1px solid #e3e9e3; border-radius:6px; background:#f7f9f7; }
+    .patch-target { position:sticky; top:0; padding:9px 11px; border-bottom:1px solid #e3e9e3; background:#f0f4f0; color:#32483a; font:650 12px/1.45 var(--mono); overflow-wrap:anywhere; }
+    .patch-edit { padding:9px 11px 11px; }
+    .patch-edit + .patch-edit { border-top:1px solid #dce4dd; }
+    .patch-heading { margin-bottom:7px; color:#57645a; font-size:11px; font-weight:700; }
+    .patch-label { margin:6px 0 3px; font-size:10px; font-weight:750; }
+    .patch-removed-label { color:#a43b35; }
+    .patch-added-label { color:#22704a; }
+    .patch-code { margin:0; padding:7px 9px; border-radius:4px; font:11px/1.5 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
+    .patch-removed { color:#842e2a; background:#fbeeed; }
+    .patch-added { color:#1b5d3d; background:#eaf5ed; }
+    .approval-actions { display:flex; gap:8px; margin-top:11px; }
+    .allow, .deny { border-radius:5px; padding:7px 11px; font-size:12px; font-weight:650; }
+    .allow { border:1px solid #2e805d; color:white; background:#2e805d; }
+    .deny { border:1px solid #d7dcd8; color:#525d55; background:white; }
+    .right { position:sticky; top:18px; }
+    .panel { background:var(--white); border:1px solid var(--line); border-radius:10px; margin-bottom:14px; overflow:hidden; box-shadow:0 5px 18px rgba(28,48,36,.04); }
+    .panel-head { padding:13px 15px; border-bottom:1px solid #e8ede8; font-size:11px; font-weight:750; display:flex; justify-content:space-between; letter-spacing:.015em; }
+    .panel-content { padding:15px; color:#647268; font-size:12px; line-height:1.7; }
+    .status-line { display:flex; justify-content:space-between; padding:5px 0; }
+    .status-value { color:#29352e; font-weight:600; }
+    .risk { color:#7b5a37; background:#fff6e9; border-radius:5px; padding:10px; margin-top:8px; }
+    .diff-view { max-height:45vh; overflow:auto; background:#1a2821; color:#e0e9e2; padding:13px; border-radius:7px; font:11px/1.6 var(--mono); white-space:pre; }
+    .file-list { margin:0 0 10px; padding-left:18px; color:#424e46; overflow-wrap:anywhere; }
+    @media(max-width:1180px) {
+      .layout { grid-template-columns:minmax(0,1fr); }
+      .right { position:static; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+      .right .panel:first-child { grid-column:1 / -1; }
+      .right .panel { margin-bottom:0; }
+    }
+    @media(max-width:900px) {
+      .right { display:block; }
+      .right .panel:first-child { grid-column:auto; }
+      .right .panel { margin-bottom:14px; }
+    }
+    @media(max-width:680px) {
+      .shell { grid-template-columns:1fr; }
+      aside { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; align-items:center; gap:9px 12px; padding:10px 14px; }
+      .brand { grid-column:1; padding:0; }
+      .new-task { grid-column:2; justify-self:end; width:auto; padding:8px 10px; }
+      .sidebar-content { grid-column:1 / -1; min-width:0; }
+      .sidebar-content > .nav-label:first-child, .sidebar-content > .nav-item { display:none; }
+      .sidebar-content > .nav-label:nth-of-type(3) { display:block; margin:0 0 2px; }
+      .history-list { flex-direction:row; max-height:none; overflow-x:auto; margin:0; padding-bottom:2px; }
+      .history-row { flex:0 0 min(290px, 84vw); }
+      .history-item { flex:1 1 auto; width:auto; }
+      .side-foot { display:none; }
+      header { padding:0 16px; }
+      .layout { padding:22px 14px 28px; gap:20px; }
+      h1 { font-size:23px; }
+      .config { grid-template-columns:1fr; }
+      .span2 { grid-column:auto; }
+      .advanced-settings { grid-column:auto; }
+      .advanced-grid { grid-template-columns:1fr; }
+      .right { display:block; }
+      .task-actions { align-items:flex-start; gap:10px; }
+      .task-actions > div { flex-wrap:wrap; justify-content:flex-end; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      *, *::before, *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand"><span class="brand-mark">M</span><span>MyCodex</span></div>
+      <button class="new-task" id="newTask">＋　新建任务</button>
+      <div class="sidebar-content">
+        <div class="nav-label">工作区</div>
+        <div class="nav-item active">⌂　当前任务</div>
+        <div class="nav-label" style="margin-top:18px">最近任务</div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+      <div class="side-foot">本地 Coding Agent<br>设置保存在此浏览器，不含任务文本和 API Key</div>
+    </aside>
+    <main>
+      <header><div class="crumb">工作台　/　新建任务</div><div class="health" role="status" aria-live="polite"><span class="dot" id="healthDot"></span><span id="healthText">待命</span></div></header>
+      <div class="layout">
+        <section class="center">
+          <div class="title-row"><div><div class="eyebrow">LOCAL AGENT · HUMAN REVIEW</div><h1>开始一个编码任务</h1><div class="sub">描述目标，MyCodex 会在指定工作区中检查、修改并验证。</div></div></div>
+          <div class="config">
+            <div><label for="workspace">工作区路径</label><input id="workspace" required placeholder="例如 D:\\projects\\my-app"></div>
+            <div><label for="provider">模型服务</label><select id="provider"></select><div class="field-hint" id="providerReadiness" role="status" aria-live="polite">检查 Provider 配置…</div></div>
+            <div><label for="model">模型名称</label><input id="model" placeholder="例如 deepseek-flash"></div>
+            <details class="advanced-settings" id="advancedSettings">
+              <summary>高级设置 · 请求上限、命令超时与 Sandbox</summary>
+              <div class="advanced-grid">
+                <div><label for="maxCalls">本次模型请求上限</label><input id="maxCalls" type="number" min="1" max="100" step="1" value="20" required></div>
+                <div><label for="commandTimeout">单条命令超时（秒）</label><input id="commandTimeout" type="number" min="1" max="3600" step="1" value="120" required></div>
+                <div class="span2 custom-field" hidden><label for="baseUrl">兼容 API Base URL</label><input id="baseUrl" placeholder="https://api.example.com/v1"></div>
+                <div class="span2 custom-field" hidden><label for="apiKeyEnv">API Key 环境变量名</label><input id="apiKeyEnv" placeholder="MY_PROVIDER_API_KEY"></div>
+                <div><label for="sandboxImage">Sandbox 镜像</label><div style="display:flex;gap:6px"><input id="sandboxImage" value="python:3.12-slim"><button class="deny" id="pullImage" type="button">准备</button></div></div>
+                <div class="network-field"><label><input id="sandboxNetwork" type="checkbox" style="width:auto">允许 Sandbox 访问网络</label></div>
+              </div>
+            </details>
+          </div>
+          <div class="task-box">
+            <label for="task">任务</label>
+            <textarea id="task" required placeholder="例如：检查登录模块的边界情况，修复发现的问题并运行相关测试。"></textarea>
+            <div class="task-actions"><span class="hint">命令执行或文件修改前会逐次请求批准</span><div style="display:flex;gap:8px"><button class="deny" id="cancelButton" disabled>取消运行</button><button class="primary" id="runButton" disabled>开始运行　↗</button></div></div>
+          </div>
+          <div class="section-head"><h2>执行时间线</h2><div class="section-tools"><button class="jump-latest" id="jumpLatest" type="button" hidden>有新事件　↓</button><span class="hint" id="runId"></span></div></div>
+          <div class="timeline" id="timeline" aria-live="polite" aria-relevant="additions text"><div class="empty">任务启动后，模型请求、命令审批和执行结果会显示在这里。</div></div>
+        </section>
+        <section class="right">
+          <div class="panel"><div class="panel-head">运行状态 <span id="stateBadge" data-status="idle">未开始</span></div><div class="panel-content">
+            <div class="status-line"><span>模型请求</span><span class="status-value" id="apiCount">0</span></div>
+            <div class="status-line"><span>工具调用</span><span class="status-value" id="toolCount">0</span></div>
+            <div class="status-line"><span>Token 输入 / 输出</span><span class="status-value" id="tokenUsage">— / —</span></div>
+            <div class="status-line"><span>Sandbox 镜像</span><span class="status-value" id="dockerStatus">检查中</span></div>
+            <div class="status-line"><span>Sandbox 网络</span><span class="status-value" id="networkStatus">关闭</span></div>
+            <button class="deny" id="changesButton" style="width:100%;margin-top:9px" disabled>查看工作区差异</button>
+          </div></div>
+          <div class="panel"><div class="panel-head">文件变更</div><div class="panel-content" id="changesPanel">选中或运行一个任务后查看 Git 差异。</div></div>
+          <div class="panel"><div class="panel-head">执行与信任边界</div><div class="panel-content">文件查看和编辑由本机 Web 进程直接在所选工作区内执行，修改前会逐项请求批准。命令在 Docker 容器中运行，容器只挂载当前工作区；命令输出会发送给所选模型服务。<div class="risk" role="note">文件工具的路径与敏感文件规则不构成操作系统隔离；获批命令可读取或修改工作区内的任意文件，包括 .env、SSH 私钥或云凭据。请勿把凭据放入工作区。容器默认离线；允许网络会开放外部访问。容器隔离不能替代对不可信代码的审查。</div></div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

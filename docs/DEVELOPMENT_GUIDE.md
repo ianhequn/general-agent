@@ -18,7 +18,7 @@ general-agent/
 |-- docs/
 |   |-- ROADMAP.md
 |   |-- DEVELOPMENT_GUIDE.md
-|   `-- architecture.md          # Agent Core 稳定后补充
+|   `-- architecture.md          # 产品模块边界、运行链路与安全假设
 |-- 01-minimal-agent/
 |-- 02-tool-calling-agent/
 |-- 03-agent-core/
@@ -63,12 +63,23 @@ CLI
      -> Trajectory Recorder
 ```
 
+CLI 新任务会在每个工具结果后更新 trajectory 检查点；意外退出后可用同一文件继续：
+
+```powershell
+mycodex --task "检查并修复项目" --workspace . --trajectory .mycodex/run.json
+mycodex --resume .mycodex/run.json --workspace .
+```
+
+恢复时仍需提供原工作区，并使用轨迹记录的 provider、模型和 API base URL；`--max-calls` 是整段会话的 API 调用总上限。已完成的会话不能恢复。
+
 - CLI 只负责读取参数、加载配置和展示结果。
 - Agent Loop 只负责状态推进，不直接操作文件或启动进程。
 - Model Client 只负责 API 请求与响应转换，不执行工具。
 - Tool Registry 负责工具声明、参数校验和路由。
 - Tool Implementation 负责真实副作用，并返回统一结构。
 - Trajectory Recorder 负责脱敏、序列化和持久化，不决定 Agent 行为。
+
+产品当前模块边界、运行时序和 Sandbox 信任边界见 [`architecture.md`](architecture.md)。
 
 禁止让工具反向调用模型，也不要让 API SDK 对象直接散落到整个代码库。
 

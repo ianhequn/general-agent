@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyCodex</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202622;
+      --muted: #747c76;
+      --line: #e3e7e3;
+      --paper: #f5f7f4;
+      --white: #fff;
+      --sidebar: #202a26;
+      --green: #247a58;
+      --green-soft: #e7f3ec;
+      --amber: #a75b18;
+      --amber-soft: #fff2e3;
+      --red: #a7433b;
+      --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0, 1fr); }
+    aside { background: var(--sidebar); color: #e9eee9; padding: 22px 14px; display: flex; flex-direction: column; gap: 24px; }
+    .brand { display:flex; align-items:center; gap:10px; padding: 0 8px; font-size: 16px; font-weight: 650; }
+    .brand-mark { width: 25px; height:25px; border-radius: 7px; display:grid; place-items:center; background:#9bcdb1; color:#1f3228; font-weight:800; }
+    .new-task { width:100%; border:1px solid #52615a; background:#2a3731; color:white; text-align:left; padding:10px 12px; border-radius:7px; }
+    .nav-label { padding: 0 9px; color:#9eaaa2; text-transform:uppercase; font-size:10px; font-weight:700; }
+    .nav-item { margin-top:6px; padding:9px; border-radius:6px; color:#d4ddd7; font-size:13px; }
+    .nav-item.active { background:#34433b; color:white; }
+    .history-list { display:flex; flex-direction:column; gap:3px; margin-top:7px; max-height:42vh; overflow:auto; }
+    .history-item { width:100%; border:0; border-radius:5px; padding:8px 9px; color:#cbd5ce; background:transparent; text-align:left; font-size:11px; line-height:1.4; overflow:hidden; }
+    .history-item:hover { background:#2d3933; }
+    .side-foot { margin-top:auto; border-top:1px solid #3b4841; padding:14px 8px 0; color:#b7c2bb; font-size:12px; line-height:1.6; }
+    main { min-width:0; display:flex; flex-direction:column; }
+    header { min-height:61px; padding:0 26px; border-bottom:1px solid var(--line); background:#fbfcfa; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+    .crumb { font-size:13px; color:var(--muted); }
+    .health { display:flex; align-items:center; gap:8px; color:#5b675f; font-size:12px; }
+    .dot { width:8px; height:8px; border-radius:50%; background:#92a29a; }
+    .dot.live { background:#32966c; box-shadow:0 0 0 3px #e3f2e9; }
+    .layout { width:min(1420px, 100%); margin:0 auto; padding:24px 28px 32px; display:grid; grid-template-columns:minmax(0, 1fr) 310px; gap:24px; align-items:start; }
+    .center { min-width:0; }
+    .title-row { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; margin:5px 0 20px; }
+    h1 { margin:0; font-size:23px; font-weight:650; }
+    .sub { color:var(--muted); font-size:13px; margin-top:7px; }
+    .config { display:grid; grid-template-columns: 1fr 1fr; gap:12px; padding:16px; border:1px solid var(--line); border-radius:8px; background:var(--white); }
+    label { display:block; color:#59645d; font-size:11px; font-weight:650; margin-bottom:6px; }
+    input, select, textarea { width:100%; border:1px solid #d9dfda; border-radius:6px; background:#fff; color:var(--ink); padding:9px 10px; outline:none; }
+    input:focus, select:focus, textarea:focus { border-color:#43896a; box-shadow:0 0 0 3px #e8f3ec; }
+    .span2 { grid-column:1 / -1; }
+    .task-box { margin-top:16px; background:var(--white); border:1px solid var(--line); border-radius:8px; padding:13px; }
+    textarea { resize:vertical; min-height:88px; border:0; padding:5px; line-height:1.55; }
+    textarea:focus { box-shadow:none; }
+    .task-actions { display:flex; align-items:center; justify-content:space-between; border-top:1px solid #edf0ed; padding-top:11px; }
+    .hint { color:var(--muted); font-size:11px; }
+    .primary { border:0; border-radius:6px; background:#276d50; color:white; padding:9px 15px; font-size:13px; font-weight:650; }
+    .primary:hover { background:#1d5e43; }
+    .primary:disabled { opacity:.55; cursor:wait; }
+    .section-head { margin:27px 0 11px; display:flex; align-items:center; justify-content:space-between; }
+    h2 { margin:0; font-size:14px; font-weight:650; }
+    .timeline { display:flex; flex-direction:column; gap:9px; }
+    .empty { border:1px dashed #d5ddd6; border-radius:8px; padding:25px; color:#7a847d; text-align:center; font-size:13px; background:#fafbf9; }
+    .event { border:1px solid var(--line); border-radius:7px; background:white; overflow:hidden; }
+    .event-top { display:flex; justify-content:space-between; gap:12px; padding:10px 12px; font-size:12px; font-weight:650; }
+    .event-body { padding:0 12px 12px; color:#4c5750; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .command { font:12px/1.55 var(--mono); color:#26312a; background:#f2f5f2; padding:11px; border-radius:5px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .approval { border-color:#edc89e; }
+    .approval .event-top { background:var(--amber-soft); color:var(--amber); }
+    .approval-actions { display:flex; gap:8px; margin-top:11px; }
+    .allow, .deny { border-radius:5px; padding:7px 11px; font-size:12px; font-weight:650; }
+    .allow { border:1px solid #2e805d; color:white; background:#2e805d; }
+    .deny { border:1px solid #d7dcd8; color:#525d55; background:white; }
+    .right { position:sticky; top:16px; }
+    .panel { background:white; border:1px solid var(--line); border-radius:8px; margin-bottom:13px; overflow:hidden; }
+    .panel-head { padding:12px 14px; border-bottom:1px solid #edf0ed; font-size:12px; font-weight:650; display:flex; justify-content:space-between; }
+    .panel-content { padding:14px; color:#667169; font-size:12px; line-height:1.6; }
+    .status-line { display:flex; justify-content:space-between; padding:5px 0; }
+    .status-value { color:#29352e; font-weight:600; }
+    .risk { color:#7b5a37; background:#fff6e9; border-radius:5px; padding:10px; margin-top:8px; }
+    .diff-view { max-height:45vh; overflow:auto; background:#202824; color:#e0e9e2; padding:11px; border-radius:5px; font:11px/1.55 var(--mono); white-space:pre; }
+    .file-list { margin:0 0 10px; padding-left:18px; color:#424e46; overflow-wrap:anywhere; }
+    @media(max-width:1000px) { .layout { grid-template-columns:minmax(0,1fr); } .right { position:static; display:grid; grid-template-columns:1fr 1fr; gap:12px; } }
+    @media(max-width:680px) { .shell { grid-template-columns:1fr; } aside { display:none; } header { padding:0 16px; } .layout { padding:18px 14px 26px; } .config { grid-template-columns:1fr; } .span2 { grid-column:auto; } .right { display:block; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand"><span class="brand-mark">M</span><span>MyCodex</span></div>
+      <button class="new-task" id="newTask">＋　新建任务</button>
+      <div>
+        <div class="nav-label">工作区</div>
+        <div class="nav-item active">⌂　当前任务</div>
+        <div class="nav-label" style="margin-top:18px">最近任务</div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+      <div class="side-foot">本地 Coding Agent<br>模型请求由本机代理转发</div>
+    </aside>
+    <main>
+      <header><div class="crumb">工作台　/　新建任务</div><div class="health"><span class="dot" id="healthDot"></span><span id="healthText">待命</span></div></header>
+      <div class="layout">
+        <section class="center">
+          <div class="title-row"><div><h1>开始一个编码任务</h1><div class="sub">描述目标，MyCodex 会在指定工作区中检查、修改并验证。</div></div></div>
+          <div class="config">
+            <div><label for="workspace">工作区路径</label><input id="workspace" placeholder="例如 D:\\projects\\my-app"></div>
+            <div><label for="provider">模型服务</label><select id="provider"></select></div>
+            <div><label for="model">模型名称</label><input id="model" placeholder="例如 deepseek-v4-flash"></div>
+            <div class="span2 custom-field" hidden><label for="baseUrl">兼容 API Base URL</label><input id="baseUrl" placeholder="https://api.example.com/v1"></div>
+            <div class="span2 custom-field" hidden><label for="apiKeyEnv">API Key 环境变量名</label><input id="apiKeyEnv" placeholder="MY_PROVIDER_API_KEY"></div>
+            <div><label for="sandboxImage">Sandbox 镜像</label><div style="display:flex;gap:6px"><input id="sandboxImage" value="python:3.12-slim"><button class="deny" id="pullImage" type="button">准备</button></div></div>
+            <div style="display:flex;align-items:end;padding-bottom:10px"><label style="display:flex;align-items:center;gap:8px;margin:0;font-size:12px"><input id="sandboxNetwork" type="checkbox" style="width:auto">允许 Sandbox 访问网络</label></div>
+          </div>
+          <div class="task-box">
+            <label for="task">任务</label>
+            <textarea id="task" placeholder="例如：检查登录模块的边界情况，修复发现的问题并运行相关测试。"></textarea>
+            <div class="task-actions"><span class="hint">命令执行前会逐条请求你的批准</span><div style="display:flex;gap:8px"><button class="deny" id="cancelButton" disabled>取消运行</button><button class="primary" id="runButton">开始运行　↗</button></div></div>
+          </div>
+          <div class="section-head"><h2>执行时间线</h2><span class="hint" id="runId"></span></div>
+          <div class="timeline" id="timeline"><div class="empty">任务启动后，模型请求、命令审批和执行结果会显示在这里。</div></div>
+        </section>
+        <section class="right">
+          <div class="panel"><div class="panel-head">运行状态 <span id="stateBadge">未开始</span></div><div class="panel-content">
+            <div class="status-line"><span>模型请求</span><span class="status-value" id="apiCount">0</span></div>
+            <div class="status-line"><span>工具调用</span><span class="status-value" id="toolCount">0</span></div>
+            <div class="status-line"><span>执行隔离</span><span class="status-value" id="dockerStatus">检查中</span></div>
+            <div class="status-line"><span>Sandbox 网络</span><span class="status-value" id="networkStatus">关闭</span></div>
+            <button class="deny" id="changesButton" style="width:100%;margin-top:9px" disabled>查看工作区差异</button>
+          </div></div>
+          <div class="panel"><div class="panel-head">文件变更</div><div class="panel-content" id="changesPanel">选中或运行一个任务后查看 Git 差异。</div></div>
+          <div class="panel"><div class="panel-head">安全边界</div><div class="panel-content">模型 API key 保存在本机环境变量。项目命令在 Docker 容器中运行，只挂载当前工作区。<div class="risk">容器默认离线且需要逐条批准命令。打开网络会允许容器访问外部网络；容器隔离不能替代对不可信代码的审查。</div></div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const timeline = $('timeline');
+    let currentRun = null;
+    const escapeText = (value) => String(value ?? '');
+
+    function addEvent(title, body, className = '') {
+      if (timeline.querySelector('.empty')) timeline.replaceChildren();
+      const card = document.createElement('article');
+      card.className = `event ${className}`;
+      const top = document.createElement('div');
+      top.className = 'event-top';
+      top.textContent = title;
+      const content = document.createElement('div');
+      content.className = 'event-body';
+      if (typeof body === 'string') content.textContent = escapeText(body);
+      else content.append(body);
+      card.append(top, content);
+      timeline.append(card);
+      card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return content;
+    }
+
+    async function loadProviders() {
+      const response = await fetch('/api/providers');
+      const items = await response.json();
+      $('provider').replaceChildren(...items.map((item) => {
+        const option = document.createElement('option');
+        option.value = item.id;
+        option.textContent = item.name;
+        option.dataset.model = item.default_model;
+        return option;
+      }));
+      $('provider').add(new Option('自定义兼容 API', 'custom'));
+      $('model').value = $('provider').selectedOptions[0]?.dataset.model || '';
+    }
+
+    async function loadHistory() {
+      const response = await fetch('/api/runs');
+      if (!response.ok) return;
+      const items = await response.json();
+      $('historyList').replaceChildren(...items.map((item) => {
+        const button = document.createElement('button');
+        button.className = 'history-item';
+        button.textContent = `${item.exit_status || '恢复点'} · ${item.task || '(无任务说明)'}`;
+        button.title = item.task;
+        button.onclick = () => showSavedRun(item.run_id);
+        return button;
+      }));
+    }
+
+    async function loadHealth() {
+      const response = await fetch('/api/health');
+      const health = await response.json();
+      $('healthText').textContent = health.docker_available
+        ? `Docker ${health.docker_version} 就绪`
+        : 'Docker 未就绪';
+      $('healthDot').classList.toggle('live', health.docker_available);
+      $('dockerStatus').textContent = health.docker_available ? '已连接' : '不可用';
+      $('pullImage').disabled = !health.docker_available;
+    }
+
+    async function showSavedRun(runId) {
+      const response = await fetch(`/api/runs/${runId}`);
+      if (!response.ok) return;
+      const record = await response.json();
+      $('task').value = record.task || '';
+      $('workspace').value = record.workspace || '';
+      $('model').value = record.model || '';
+      if (record.config?.provider && $('provider').querySelector(`[value="${record.config.provider}"]`)) {
+        $('provider').value = record.config.provider;
+      }
+      $('baseUrl').value = record.config?.base_url || '';
+      $('apiKeyEnv').value = record.config?.api_key_env || '';
+      document.querySelectorAll('.custom-field').forEach((field) => {
+        field.hidden = $('provider').value !== 'custom';
+      });
+      timeline.replaceChildren();
+      for (const message of record.messages || []) {
+        if (message.role === 'user' && message.content) addEvent('用户消息', message.content);
+        if (message.role === 'assistant' && message.tool_calls) {
+          for (const call of message.tool_calls) addEvent(`工具调用 · ${call.function.name}`, call.function.arguments);
+        }
+        if (message.role === 'tool' && message.content) addEvent('工具结果', message.content);
+      }
+      $('stateBadge').textContent = record.exit_status || '中断';
+      $('runId').textContent = runId.slice(0, 8);
+      currentRun = runId;
+      $('changesButton').disabled = false;
+      if (record.exit_status !== 'project_done') {
+        const resume = document.createElement('button');
+        resume.className = 'primary';
+        resume.textContent = '从此检查点继续';
+        resume.onclick = async () => {
+          resume.disabled = true;
+          const resumed = await fetch(`/api/runs/${runId}/resume`, {method: 'POST'});
+          const value = await resumed.json();
+          if (!resumed.ok) { addEvent('无法恢复', value.detail || '恢复请求失败'); resume.disabled = false; return; }
+          $('runButton').disabled = true;
+          $('cancelButton').disabled = false;
+          connectRun(value.run_id);
+        };
+        addEvent('恢复任务', resume);
+      }
+    }
+
+    $('provider').addEventListener('change', () => {
+      const option = $('provider').selectedOptions[0];
+      $('model').value = option?.dataset.model || '';
+      document.querySelectorAll('.custom-field').forEach((field) => {
+        field.hidden = $('provider').value !== 'custom';
+      });
+    });
+    $('sandboxNetwork').addEventListener('change', () => {
+      $('networkStatus').textContent = $('sandboxNetwork').checked ? '已允许' : '关闭';
+    });
+
+    function handleEvent(runId, event) {
+      if (event.type === 'run.started') {
+        $('stateBadge').textContent = '运行中';
+        $('healthText').textContent = '执行中';
+        $('healthDot').classList.add('live');
+      } else if (event.type === 'model.requested') {
+        $('apiCount').textContent = event.call;
+        addEvent('正在请求模型', `第 ${event.call} 次请求`);
+      } else if (event.type === 'assistant.message') {
+        addEvent('模型回复', event.content);
+      } else if (event.type === 'tool.started') {
+        $('toolCount').textContent = Number($('toolCount').textContent) + 1;
+        let args = event.arguments;
+        try { args = JSON.stringify(JSON.parse(args), null, 2); } catch {}
+        addEvent(`工具调用 · ${event.name}`, args);
+      } else if (event.type === 'approval.requested') {
+        const content = document.createElement('div');
+        const code = document.createElement('div');
+        code.className = 'command';
+        code.textContent = event.command;
+        const detail = document.createElement('div');
+        detail.textContent = event.workspace;
+        const actions = document.createElement('div');
+        actions.className = 'approval-actions';
+        const allow = document.createElement('button');
+        allow.className = 'allow'; allow.textContent = '批准并执行';
+        const deny = document.createElement('button');
+        deny.className = 'deny'; deny.textContent = '拒绝';
+        const resolve = async (approved) => {
+          allow.disabled = deny.disabled = true;
+          await fetch(`/api/runs/${runId}/approvals/${encodeURIComponent(event.tool_call_id)}`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({approved})
+          });
+          cardTitle.textContent = approved ? '已批准执行' : '已拒绝';
+        };
+        allow.onclick = () => resolve(true); deny.onclick = () => resolve(false);
+        actions.append(allow, deny); content.append(code, detail, actions);
+        const body = addEvent('等待命令审批', content, 'approval');
+        const cardTitle = body.parentElement.querySelector('.event-top');
+      } else if (event.type === 'tool.finished') {
+        addEvent(`工具结果 · ${event.name}`, JSON.stringify(event.result, null, 2));
+      } else if (event.type === 'run.finished') {
+        $('stateBadge').textContent = event.exit_status;
+        $('healthText').textContent = event.exit_status;
+        $('healthDot').classList.remove('live');
+        $('runButton').disabled = false;
+        $('cancelButton').disabled = true;
+        if (event.summary) addEvent('任务总结', event.summary);
+      } else if (event.type === 'run.error') {
+        addEvent('运行错误', event.message);
+        $('runButton').disabled = false;
+        $('cancelButton').disabled = true;
+        $('healthDot').classList.remove('live');
+      }
+    }
+
+    function connectRun(runId) {
+      currentRun = runId; $('runId').textContent = runId.slice(0, 8);
+      $('changesButton').disabled = false;
+      const stream = new EventSource(`/api/runs/${runId}/events`);
+      stream.onmessage = (message) => {
+        const event = JSON.parse(message.data);
+        if (event.type === 'stream.closed') { stream.close(); return; }
+        handleEvent(runId, event);
+      };
+      stream.onerror = () => { stream.close(); };
+    }
+
+    $('runButton').addEventListener('click', async () => {
+      const task = $('task').value.trim();
+      if (!task || !$('workspace').value.trim()) return;
+      $('runButton').disabled = true;
+      $('apiCount').textContent = '0'; $('toolCount').textContent = '0';
+      $('stateBadge').textContent = '启动中';
+      $('cancelButton').disabled = true;
+      timeline.replaceChildren();
+      const provider = $('provider').value;
+      const payload = {
+        task, workspace: $('workspace').value.trim(), provider,
+        model: $('model').value.trim(), sandbox_image: $('sandboxImage').value.trim(),
+        base_url: $('baseUrl').value.trim() || null,
+        api_key_env: $('apiKeyEnv').value.trim() || null,
+        sandbox_network: $('sandboxNetwork').checked
+      };
+      const response = await fetch('/api/runs', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        addEvent('无法启动', data.detail || '请求失败');
+        $('stateBadge').textContent = '错误'; $('runButton').disabled = false;
+        return;
+      }
+      currentRun = data.run_id;
+      $('cancelButton').disabled = false;
+      connectRun(currentRun);
+    });
+
+    $('cancelButton').addEventListener('click', async () => {
+      if (!currentRun) return;
+      $('cancelButton').disabled = true;
+      await fetch(`/api/runs/${currentRun}/cancel`, {method: 'POST'});
+      $('stateBadge').textContent = '正在取消';
+    });
+
+    $('changesButton').addEventListener('click', async () => {
+      if (!currentRun) return;
+      const response = await fetch(`/api/runs/${currentRun}/changes`);
+      const data = await response.json();
+      const panel = $('changesPanel');
+      panel.replaceChildren();
+      if (!response.ok) { panel.textContent = data.detail || '读取差异失败'; return; }
+      if (!data.is_git) { panel.textContent = '当前工作区不是 Git 仓库。'; return; }
+      const list = document.createElement('ul'); list.className = 'file-list';
+      for (const file of data.files) { const li = document.createElement('li'); li.textContent = file; list.append(li); }
+      panel.append(list);
+      if (!data.files.length) { panel.textContent = '没有检测到工作区变更。'; return; }
+      const pre = document.createElement('pre'); pre.className = 'diff-view'; pre.textContent = data.diff || '没有可展示的文本差异。'; panel.append(pre);
+    });
+
+    $('pullImage').addEventListener('click', async () => {
+      const button = $('pullImage');
+      button.disabled = true;
+      button.textContent = '准备中';
+      try {
+        const response = await fetch('/api/sandbox/images/pull', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({image: $('sandboxImage').value.trim()})
+        });
+        const result = await response.json();
+        addEvent(response.ok ? 'Sandbox 镜像已准备' : '镜像准备失败', result.output || result.detail || '');
+        await loadHealth();
+      } catch (error) {
+        addEvent('镜像准备失败', error.message);
+      } finally {
+        button.textContent = '准备';
+      }
+    });
+
+    $('newTask').onclick = () => location.reload();
+    loadProviders().catch((error) => addEvent('服务连接失败', error.message));
+    loadHistory().catch(() => {});
+    loadHealth().catch(() => { $('healthText').textContent = '服务状态未知'; });
+  </script>
+</body>
+</html>

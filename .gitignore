@@ -5,8 +5,17 @@ __pycache__/
 # pytest
 .pytest_cache/
 
+# Coverage reports
+.coverage*
+htmlcov/
+
+# Playwright CLI session snapshots and logs
+.playwright-cli/
+output/playwright/
+
 # virtual environment
 .venv/
+.wheel-verify/
 venv/
 
 # environment / secrets
@@ -19,3 +28,14 @@ trajectory.json
 # editor
 .vscode/
 .idea/
+
+# Python build artifacts
+build/
+dist/
+*.egg-info/
+
+# Node test dependencies
+node_modules/
+
+# Generated model evaluation reports
+eval-results/

@@ -12,7 +12,7 @@
 | 章节 | 核心问题 | 最小交付 | 完成标准 |
 | --- | --- | --- | --- |
 | 01 最小 Agent | 模型如何通过 observation 连续行动？ | 单 Agent Loop、命令执行、轨迹记录 | 能完成一个最小修复任务并正常退出 |
-| 02 Tool Calling | 如何摆脱脆弱的文本正则协议？ | 工具 Schema、参数校验、工具结果回传 | **进行中**：已接通原生调用与 mock Agent Loop 测试；仍需补齐失败、超时、非法 JSON、未知工具的完整测试 |
+| 02 Tool Calling | 如何摆脱脆弱的文本正则协议？ | 工具 Schema、参数校验、工具结果回传 | 能处理成功、失败、超时和非法调用 |
 | 03 Agent Core | 如何让循环可配置、可测试、可复用？ | 配置对象、模型客户端、Agent 状态与结果 | 不调用真实 API 也能测试完整循环 |
 | 04 代码工具 | 如何可靠地读取、搜索和修改仓库？ | 文件读取、搜索、补丁编辑、测试工具 | 修改范围可追踪，工具返回结构统一 |
 | 05 Plan Mode | 如何先规划再执行，并知道任务做到哪一步？ | 计划、步骤状态、完成条件 | 能展示计划并按状态推进或停止 |
@@ -37,20 +37,32 @@
 当第 03 阶段的 Agent Core 接口稳定后，建立 `src/mycodex/`。后续已经验证的能力进入产品线，
 并补充配置、兼容性、错误处理、日志和用户体验。教程目录展示演化过程，产品目录维护最新实现。
 
-## 近期里程碑
+## 当前产品状态与后续路线
 
-### v1：原生 Tool Calling
+下表描述的是 `src/mycodex/` 最终产品线的现状，不代表编号教程已经逐章讲解了所有功能。
 
-- 定义 `run_command` 和 `finish_task` 两个最小工具。
-- 将模型返回的 `tool_calls` 路由到本地实现。
-- 使用 `role="tool"` 和 `tool_call_id` 回传结构化结果。
-- 覆盖命令成功、非零返回、超时、非法 JSON、未知工具和调用上限。
-- 使用 mock 响应测试 Agent Loop，不消耗真实 API。
+| 能力 | 当前状态 | 验收依据 |
+| --- | --- | --- |
+| 原生 Tool Calling 与可注入 Provider | 已实现；包含 OpenAI、OpenAI-compatible、Anthropic、Gemini 适配层 | Agent Loop 与 HTTP wire-contract 测试 |
+| 仓库文件工具、计划与逐项审批 | 已实现；模型可检查、搜索和修改工作区，计划和文件操作受审批控制 | API/工具测试与 Chromium 浏览器 E2E |
+| Docker 命令隔离 | 已实现并在 WSL2 Docker Engine 做过 live tests；默认无网络 | Docker live tests；Windows 原生 Docker 尚未验证 |
+| Web 工作台、SSE、取消与会话恢复 | 已实现 | 浏览器 E2E、HTTP/SSE 和恢复测试 |
+| 固定任务 Evals 与发布包 | 已实现；真实模型成功率尚未测量 | Fake-model 与 Docker baseline tests、wheel 干净安装 |
+| 开源发布材料 | README、MIT License、贡献说明和安全模型已齐备 | 推送后核对 GitHub 识别出的许可证、README 渲染和贡献链接 |
+| 远端跨平台 CI | 本地工作树已有工作流；只读检查确认公开仓库 `ianhequn/general-agent` 的 `main` 仍停在 `aeb249c`，该提交没有 CI status | 推送当前工作树后检查实际 runner/job 结果；本机 actionlint 已通过 |
 
-### v1 完成后
+当前下一阶段是发布前验证与贡献者体验：在远端跑完 CI、使用已配置 Provider 做显式 smoke test，并复核发布材料。真实 Provider smoke 会产生 API 请求。
 
-不要立刻增加 Sub-agent。下一步先把 Agent Loop 拆成可注入的模型客户端、工具注册表和轨迹记录器，
-使同一套测试可以稳定验证之后的每次升级。
+之后按证据推进：修复 CI/真实 Provider 暴露的问题，补做 Windows 原生 Sandbox 验收，再根据 Evals 基线决定是否值得加入 Sub-agent。不要只为“Codex 级”标签堆功能；每个新增能力都要有明确用户收益、权限边界和可重复验证。
+
+详细的当前验收状态、环境矩阵和未验证项维护在 [`PRODUCT_ACCEPTANCE.md`](PRODUCT_ACCEPTANCE.md)。
+
+### 已落地的产品能力
+
+- **原生 Tool Calling**：使用工具 Schema、参数校验和结构化结果；工具调用与结果按 ID 配对，测试用 fake Provider。
+- **Plan Mode**：执行前展示结构化计划；计划批准和实际工具审批是不同关卡。
+- **可重复 Evals**：任务夹具在临时工作区执行，sandbox 内默认断网，完成后由独立检查器验证。
+- **产品化外壳**：CLI、本机 Web 工作台、多 Provider、事件流、操作审批、轨迹与会话恢复、安装包和 CI 工作流。
 
 ## 最终产品定义
 
@@ -65,4 +77,6 @@
 - 提供明确安装命令、配置说明和跨平台支持范围。
 
 不以“工具数量多”作为完成标准。稳定完成真实任务、行为可解释、权限边界清楚，才是产品价值。
+
+当前产品的模块职责、运行时序、持久化方式和 Sandbox 信任边界见 [`architecture.md`](architecture.md)。
 

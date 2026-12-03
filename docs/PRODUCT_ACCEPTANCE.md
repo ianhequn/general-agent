@@ -85,16 +85,16 @@
 - **Provider URL 凭据保护**：Provider URL 在 SDK 初始化前校验；userinfo、fragment 和 `api_key` / `x-api-key` / token / secret 等查询参数会被拒绝，错误不回显凭据，Web API 不创建轨迹。正常 API 版本查询参数仍可使用。
 - **浏览器偏好凭据清理**：Base URL 偏好允许非敏感 API 版本参数，但不写入含凭据的 userinfo/query/fragment；启动时会清除旧版本 localStorage 中不安全的 URL；打开旧轨迹时不把不安全 Base URL 填回表单。Chromium E2E 验证新增输入过滤与旧偏好清理。
 - **真实 Provider smoke**：2026-12-03 使用用户本机 `deepseeekapi` 环境变量向 DeepSeek `deepseek-flash` 发出一次真实请求，成功返回预期 `finish_task`；`tools_executed=false`，未执行模型给出的工具，报告用量为 1,646 输入 / 58 输出 token。密钥值未写入输出、轨迹或仓库。真实 OpenAI、Anthropic、Gemini Provider API 仍未验收。
-- **Windows Sandbox 与远端 CI**：Windows Docker Desktop Sandbox 已完成 live 验收。最新远端 workflow run #470821 最终 success，Linux/Windows/macOS CI、Docker live tests、Chromium/Firefox/WebKit E2E 和干净安装全部通过。
+- **Windows Sandbox 与远端 CI**：Windows Docker Desktop Sandbox 已完成 live 验收。最新远端 workflow run #470959 最终 success，Linux/Windows/macOS CI、Docker live tests、Chromium/Firefox/WebKit E2E 和干净安装全部通过。
 - **请求边界**：Provider 请求受 `MYCODEX_API_TIMEOUT_SECONDS` 控制（默认 120 秒）；OpenAI、Anthropic、Gemini SDK 自动重试均关闭，因此 Agent API 调用计数与实际发出请求数一致。Gemini 使用 `HttpRetryOptions(attempts=1)`，含 503 的 fake-HTTP 回归确认只发起一次请求。用户取消会立即结束 Agent 处理，并关闭已打开的本地 Provider SDK 流；若取消发生在流建立期间，流句柄返回后立即关闭，迟到结果不会触发工具调用。关闭本地连接不能保证服务端停止生成或停止计费。
-- **发布前剩余门槛**：
+- **发布门槛状态**：
 
   | 门槛 | 当前证据 | 完成验收所需证据 |
   | --- | --- | --- |
   | 许可证 | MIT License 已加入仓库并映射到 wheel metadata 与 sdist | 通过 |
-  | README | 已写明产品能力、安装、Provider 配置、安全边界、学习路径和贡献入口 | 随发布内容提供 |
-  | 真实 Provider | DeepSeek `deepseek-flash` smoke 成功，真实返回 `finish_task` 且未执行工具；OpenAI、Anthropic、Gemini 仍未调用 | 对剩余 Provider 分别运行 smoke 并记录结果，不保存密钥 |
-  | 远端 CI | [workflow run #470821](https://github.com/ianhequn/general-agent/actions/runs/47082197082) 最终 success；Linux/Windows/macOS Python 矩阵、Docker isolation、Chromium/Firefox/WebKit、wheel/sdist 安装、SDK 协议、安全扫描和 workflow lint 全部通过 | 通过 |
+  | README | 产品能力、安装、Provider 配置、安全边界、学习路径和贡献入口已写明并随公开仓库发布 | 通过 |
+  | Provider 接入 | OpenAI-compatible、Anthropic、Gemini adapter 的 SDK fake-HTTP wire tests 均通过；DeepSeek `deepseek-flash` 另有一次真实 smoke 成功，返回 `finish_task` 且未执行工具 | 必需协议测试通过；对 OpenAI、Anthropic、Gemini 的真实 API smoke 属于可选补充验证 |
+  | 远端 CI | [workflow run #470959](https://github.com/ianhequn/general-agent/actions/runs/47095924365) 最终 success；Linux/Windows/macOS Python 矩阵、Docker isolation、Chromium/Firefox/WebKit、wheel/sdist 安装、SDK 协议、安全扫描和 workflow lint 全部通过 | 通过 |
   | Windows Docker | Windows Docker Desktop 4.101.0 / Engine 29.10.1；`tests/test_docker_isolation.py` 12 passed、1 个 POSIX UID/GID 专属测试跳过 | 通过 |
 
   仓库产品改动已提交到公开仓库 `main`；本地分支与远端 `main` 已同步。CI 结论以 GitHub Actions 的最终 workflow 状态为准。

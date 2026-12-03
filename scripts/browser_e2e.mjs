@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 9130)
-Total output lines: 646
-
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -287,7 +284,136 @@ try {
     `image preparation should stay pending during output; button=${await pullImage.textContent()}, output=${await page.locator('.tool-output').innerText()}`);
   await page.waitForFunction(() => document.querySelector('.tool-output')?.textContent
     .includes('Downloading layer 1/1'));
-  await page.waitForFunction(() => document.querySelector('#pullImage')?.textContent ===…2130 tokens truncated…-quiet'], { stdio: 'ignore' });
+  await page.waitForFunction(() => document.querySelector('#pullImage')?.textContent === '已缓存');
+
+  await page.locator('#workspace').fill(workspace);
+  await page.locator('#model').fill('fake-approve');
+  await page.locator('#task').fill('Create a small file after approval.');
+  const firstRunRequest = page.waitForRequest((request) =>
+    request.method() === 'POST' && new URL(request.url()).pathname === '/api/runs');
+  await page.locator('#runButton').click();
+  const firstRunPayload = JSON.parse((await firstRunRequest).postData());
+  assert.equal(firstRunPayload.max_calls, 7);
+  assert.equal(firstRunPayload.command_timeout_seconds, 45);
+  const streamedReply = page.locator('.event').filter({has: page.locator('.event-top', {hasText: '模型正在回复'})});
+  await streamedReply.waitFor({state: 'visible'});
+  await page.waitForFunction(() => {
+    const card = [...document.querySelectorAll('.event')].find((item) =>
+      item.querySelector('.event-top')?.textContent === '模型正在回复');
+    return card?.querySelector('.event-body')?.textContent === 'I checked the task';
+  });
+  assert.equal(await page.locator('#stateBadge').getAttribute('data-status'), 'running',
+    'the UI should expose partial model text before the response completes');
+  await page.waitForFunction(() => [...document.querySelectorAll('.event')].some((item) =>
+    item.querySelector('.event-top')?.textContent === '模型回复'
+      && item.querySelector('.event-body')?.textContent === 'I checked the task and will now propose a plan.'));
+  try {
+    await page.getByRole('button', { name: '批准计划并继续' }).waitFor({ state: 'visible' });
+  } catch (error) {
+    throw new Error(`Plan review did not appear. Timeline: ${await page.locator('#timeline').innerText()}; server: ${serverOutput}`, { cause: error });
+  }
+  const prefaceTimeline = await page.locator('#timeline').innerText();
+  assert.match(prefaceTimeline, /I checked the task and will now propose a plan\./);
+  assert.ok(
+    prefaceTimeline.indexOf('I checked the task and will now propose a plan.')
+      < prefaceTimeline.indexOf('工具调用 · submit_plan'),
+    'assistant text should appear before the associated tool activity',
+  );
+  assert.match(prefaceTimeline, /等待计划审阅/);
+  assert.equal(await page.locator('#stateBadge').getAttribute('data-status'), 'waiting_approval');
+  assert.equal(await page.locator('#stateBadge').textContent(), '等待审批');
+  await page.getByRole('button', { name: '批准计划并继续' }).click();
+  await page.getByRole('button', { name: '批准并执行' }).waitFor({ state: 'visible' });
+  assert.match(await page.locator('#timeline').innerText(), /进行中/);
+  let fileExistsBeforeApproval = true;
+  try {
+    await access(path.join(workspace, 'approved.txt'));
+  } catch {
+    fileExistsBeforeApproval = false;
+  }
+  assert.equal(fileExistsBeforeApproval, false, 'the requested file must remain absent until approval');
+  const createFileApproval = page.locator('.approval').last();
+  assert.match(await createFileApproval.innerText(), /新建文件 · approved\.txt/);
+  assert.match(await createFileApproval.innerText(), /文件内容[\s\S]*approval worked/);
+  await page.getByRole('button', { name: '批准并执行' }).click();
+  await page.waitForFunction(() => document.querySelector('#stateBadge')?.dataset.status === 'project_done');
+  assert.equal(await page.locator('#stateBadge').textContent(), '已完成');
+  assert.equal(await page.locator('#healthText').textContent(), '已完成');
+  assert.equal(await readFile(path.join(workspace, 'approved.txt'), 'utf8'), 'approval worked\n');
+  assert.match(await page.locator('#timeline').innerText(), /Fake UI task finished after approval\./);
+  assert.match(await page.locator('#timeline').innerText(), /已完成/);
+
+  await startNewTask(page);
+  await page.locator('#model').fill('fake-stream-error');
+  await page.locator('#task').fill('Keep partial model text visible if the provider stream fails.');
+  await page.locator('#runButton').click();
+  const errorReply = page.locator('.event').filter({
+    has: page.locator('.event-body', {hasText: 'Partial model text before the provider stream fails.'}),
+  });
+  await errorReply.waitFor({state: 'visible'});
+  await page.waitForFunction(() => document.querySelector('#stateBadge')?.dataset.status === 'api_error');
+  assert.equal(await errorReply.locator('.event-top').textContent(), '模型回复（未完成）');
+  assert.match(await errorReply.locator('.event-body').textContent(),
+    /^Partial model text before the provider stream fails\.$/);
+  assert.match(await page.locator('#timeline').innerText(), /Simulated Provider stream interruption\./);
+  assert.equal(await page.locator('.event-top').filter({hasText: '工具调用 ·'}).count(), 0,
+    'a failed model stream must not dispatch a tool call');
+
+  await startNewTask(page);
+  await page.locator('#model').fill('fake-stream-cancel');
+  await page.locator('#task').fill('Cancel while the model is streaming.');
+  await page.locator('#runButton').click();
+  const cancelledReply = page.locator('.event').filter({
+    has: page.locator('.event-body', {hasText: 'Partial model text before cancellation.'}),
+  });
+  await cancelledReply.waitFor({state: 'visible'});
+  await page.locator('#cancelButton').click();
+  await page.waitForFunction(() => document.querySelector('#stateBadge')?.dataset.status === 'cancelled');
+  await page.waitForTimeout(5_200);
+  assert.equal(await cancelledReply.locator('.event-top').textContent(), '模型回复（未完成）');
+  assert.equal(await cancelledReply.locator('.event-body').textContent(),
+    'Partial model text before cancellation.');
+  assert.equal(await page.locator('.event-top').filter({hasText: '工具调用 ·'}).count(), 0,
+    'late tools from a cancelled model request must be ignored');
+
+  await startNewTask(page);
+  await page.evaluate(() => { window.__mycodexXss = 0; });
+  await page.locator('#model').fill('fake-xss');
+  await page.locator('#task').fill('Render model text safely.');
+  await page.locator('#runButton').click();
+  await page.getByRole('button', { name: '批准计划并继续' }).waitFor({ state: 'visible' });
+  const maliciousMarkup = '<img src=x onerror="window.__mycodexXss=1">';
+  assert.match(await page.locator('#timeline').innerText(), /<img src=x onerror=/);
+  assert.equal(await page.locator('#timeline img, #timeline svg').count(), 0);
+  await page.getByRole('button', { name: '批准计划并继续' }).click();
+  await page.waitForFunction(() => document.querySelector('#stateBadge')?.dataset.status === 'project_done');
+  assert.match(await page.locator('#timeline').innerText(), /<svg onload=/);
+  assert.equal(await page.locator('#timeline img, #timeline svg').count(), 0);
+  assert.equal(await page.evaluate(() => window.__mycodexXss), 0);
+
+  await startNewTask(page);
+  await page.locator('#model').fill('fake-stream');
+  await page.locator('#task').fill('Show command output while the command is running.');
+  await page.locator('#runButton').click();
+  await page.getByRole('button', { name: '批准计划并继续' }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: '批准计划并继续' }).click();
+  await page.getByRole('button', { name: '批准并执行' }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: '批准并执行' }).click();
+  try {
+    await page.waitForFunction(() => document.querySelector('.tool-output')?.textContent
+      .includes('first live chunk'), { timeout: 8_000 });
+  } catch (error) {
+    throw new Error(`Streaming output did not arrive. Status: ${await page.locator('#stateBadge').getAttribute('data-status')}; timeline: ${await page.locator('#timeline').innerText()}; server: ${serverOutput}`, { cause: error });
+  }
+  assert.notEqual(await page.locator('#stateBadge').getAttribute('data-status'), 'project_done',
+    'the first output chunk should be visible before the command finishes');
+  await page.waitForFunction(() => document.querySelector('.tool-output')?.textContent
+    .includes('second live chunk'));
+  await page.waitForFunction(() => document.querySelector('#stateBadge')?.dataset.status === 'project_done');
+  assert.match(await page.locator('.tool-output').innerText(), /first live chunk\nsecond live chunk/);
+  assert.match(await page.locator('#timeline').innerText(), /命令输出已在上方实时显示/);
+
+  execFileSync('git', ['-C', workspace, 'init', '--quiet'], { stdio: 'ignore' });
   for (const [key, value] of Object.entries({
     'user.name': 'MyCodex Browser Acceptance',
     'user.email': 'mycodex-browser@example.invalid',
@@ -517,4 +643,3 @@ try {
   }
   await rm(temporaryRoot, { recursive: true, force: true });
 }
-

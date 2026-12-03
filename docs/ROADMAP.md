@@ -49,9 +49,9 @@
 | Web 工作台、SSE、取消与会话恢复 | 已实现 | 浏览器 E2E、HTTP/SSE 和恢复测试 |
 | 固定任务 Evals 与发布包 | 已实现；真实模型成功率尚未测量 | Fake-model 与 Docker baseline tests、wheel 干净安装 |
 | 开源发布材料 | README、MIT License、贡献说明和安全模型已齐备 | 推送后核对 GitHub 识别出的许可证、README 渲染和贡献链接 |
-| 远端跨平台 CI | 本地工作树已有工作流；只读检查确认公开仓库 `ianhequn/general-agent` 的 `main` 仍停在 `aeb249c`，该提交没有 CI status | 推送当前工作树后检查实际 runner/job 结果；本机 actionlint 已通过 |
+| 远端跨平台 CI | 已在公开仓库运行；当前 Docker isolation、Linux/Windows Python、Chromium/Firefox、干净安装、SDK wire tests、安全扫描与 workflow lint 均通过；最新 run 的 macOS Python 3.11 和 WebKit 正排队，上一轮二者已通过 | 等待 [当前 Actions run](https://github.com/ianhequn/general-agent/actions/runs/47074224946) 结束并确认最终结论 |
 
-当前下一阶段是发布前验证与贡献者体验：在远端跑完 CI、使用已配置 Provider 做显式 smoke test，并复核发布材料。真实 Provider smoke 会产生 API 请求。
+当前下一阶段是收尾发布验收：等待最新远端 CI 全部结束，复核发布材料，并在获得 Provider 凭据后运行显式真实 API smoke test。真实 Provider smoke 会产生 API 请求。
 
 之后按证据推进：修复 CI/真实 Provider 暴露的问题，补做 Windows 原生 Sandbox 验收，再根据 Evals 基线决定是否值得加入 Sub-agent。不要只为“Codex 级”标签堆功能；每个新增能力都要有明确用户收益、权限边界和可重复验证。
 

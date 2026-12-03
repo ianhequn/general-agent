@@ -191,6 +191,19 @@ try {
     ['gemini', 'Gemini'],
     ['custom', '自定义兼容 API'],
   ]);
+  await ensureAdvancedSettingsOpen(page);
+  const apiKeyEnv = page.locator('#apiKeyEnv');
+  assert.equal(await apiKeyEnv.isVisible(), true,
+    'built-in Providers should allow overriding the API key environment variable');
+  assert.equal(await apiKeyEnv.getAttribute('placeholder'), 'OPENAI_API_KEY');
+  await page.locator('#provider').selectOption('deepseek');
+  await apiKeyEnv.fill('deepseeekapi');
+  assert.match(await page.locator('#providerReadiness').textContent(),
+    /将从 deepseeekapi 读取 API Key/);
+  await apiKeyEnv.fill('');
+  await apiKeyEnv.dispatchEvent('change');
+  await page.locator('#provider').selectOption('openai');
+  await page.locator('#advancedSettings').evaluate((settings) => { settings.open = false; });
   await page.locator('#advancedSettings summary').focus();
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'task');

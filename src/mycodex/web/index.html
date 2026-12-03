@@ -182,12 +182,12 @@
             <div><label for="provider">模型服务</label><select id="provider"></select><div class="field-hint" id="providerReadiness" role="status" aria-live="polite">检查 Provider 配置…</div></div>
             <div><label for="model">模型名称</label><input id="model" placeholder="例如 deepseek-flash"></div>
             <details class="advanced-settings" id="advancedSettings">
-              <summary>高级设置 · 请求上限、命令超时与 Sandbox</summary>
+              <summary>高级设置 · 请求上限、命令超时、API Key 与 Sandbox</summary>
               <div class="advanced-grid">
                 <div><label for="maxCalls">本次模型请求上限</label><input id="maxCalls" type="number" min="1" max="100" step="1" value="20" required></div>
                 <div><label for="commandTimeout">单条命令超时（秒）</label><input id="commandTimeout" type="number" min="1" max="3600" step="1" value="120" required></div>
                 <div class="span2 custom-field" hidden><label for="baseUrl">兼容 API Base URL</label><input id="baseUrl" placeholder="https://api.example.com/v1"></div>
-                <div class="span2 custom-field" hidden><label for="apiKeyEnv">API Key 环境变量名</label><input id="apiKeyEnv" placeholder="MY_PROVIDER_API_KEY"></div>
+                <div class="span2"><label for="apiKeyEnv">API Key 环境变量名（可选覆盖）</label><input id="apiKeyEnv" placeholder="留空使用 Provider 默认值"><div class="field-hint">只填写变量名，不要填写密钥值；必须在启动 Web 服务的环境中设置。</div></div>
                 <div><label for="sandboxImage">Sandbox 镜像</label><div style="display:flex;gap:6px"><input id="sandboxImage" value="python:3.12-slim"><button class="deny" id="pullImage" type="button">准备</button></div></div>
                 <div class="network-field"><label><input id="sandboxNetwork" type="checkbox" style="width:auto">允许 Sandbox 访问网络</label></div>
               </div>

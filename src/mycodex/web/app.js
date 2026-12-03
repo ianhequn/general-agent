@@ -164,6 +164,8 @@
       document.querySelectorAll('.custom-field').forEach((field) => {
         field.hidden = $('provider').value !== 'custom';
       });
+      const option = $('provider').selectedOptions[0];
+      $('apiKeyEnv').placeholder = option?.dataset.apiKeyEnv || 'MY_PROVIDER_API_KEY';
     }
 
     function addEvent(title, body, className = '') {
@@ -240,17 +242,21 @@
         const envName = $('apiKeyEnv').value.trim();
         status.textContent = envName
           ? `自定义 Provider 使用 ${envName}；请在启动 Web 服务前设置它，并重启服务。`
-          : '自定义 Provider：密钥从 Web 服务进程的环境变量读取。';
+          : '自定义 Provider 默认读取 OPENAI_API_KEY；可在高级设置中覆盖变量名。';
         return;
       }
+      const envOverride = $('apiKeyEnv').value.trim();
+      const envName = envOverride || option.dataset.apiKeyEnv;
       if (option.dataset.sdkAvailable === 'false') {
         status.textContent = `缺少 ${option.dataset.sdkModule} SDK；请安装对应 Provider 依赖并重启服务。`;
       } else if (option.dataset.credentialRequired === 'false') {
         status.textContent = '此 Provider 不需要 API Key；请确认本机服务已启动。';
+      } else if (envOverride && envOverride !== option.dataset.apiKeyEnv) {
+        status.textContent = `将从 ${envName} 读取 API Key；请确保该变量存在于 Web 服务进程环境中。`;
       } else if (option.dataset.credentialConfigured === 'true') {
-        status.textContent = `${option.dataset.apiKeyEnv} 已设置（尚未验证密钥是否有效）。`;
+        status.textContent = `${envName} 已设置（尚未验证密钥是否有效）。`;
       } else {
-        status.textContent = `未设置 ${option.dataset.apiKeyEnv}；设置后重启 Web 服务。`;
+        status.textContent = `未设置 ${envName}；设置后重启 Web 服务。`;
       }
     }
 

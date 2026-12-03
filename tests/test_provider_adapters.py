@@ -666,6 +666,18 @@ class ProviderAdapterTests(unittest.TestCase):
         self.assertEqual(provider.default_model, "gpt-6.2-sol")
         self.assertEqual(provider.adapter, "openai-responses")
 
+    def test_builtin_provider_accepts_a_custom_api_key_environment_name(self):
+        from mycodex.providers import create_client
+
+        with (
+            patch.dict("os.environ", {"deepseeekapi": "test-key"}),
+            patch("mycodex.providers.OpenAI") as factory,
+        ):
+            _client, provider = create_client("deepseek", api_key_env="deepseeekapi")
+
+        self.assertEqual(provider.api_key_env, "deepseeekapi")
+        self.assertEqual(factory.call_args.kwargs["api_key"], "test-key")
+
     def test_openai_clients_use_configured_timeout_without_sdk_retries(self):
         from mycodex.providers import create_client
 

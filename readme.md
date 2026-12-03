@@ -40,7 +40,7 @@ python -m pip install -e ".[dev,anthropic,gemini]"
 $env:DEEPSEEK_API_KEY = "你的 API Key"
 ```
 
-也可设置 `OPENAI_API_KEY`、`ANTHROPIC_API_KEY`、`GEMINI_API_KEY` 或在命令行中选择其他兼容 Provider。密钥只从环境变量读取，不要提交到仓库。
+也可设置 `OPENAI_API_KEY`、`ANTHROPIC_API_KEY`、`GEMINI_API_KEY` 或在命令行中选择其他兼容 Provider。Web 工作台高级设置允许为任意 Provider 指定自定义 API Key 环境变量名（例如 `deepseeekapi`）；只填写变量名，密钥值仍只从启动 Web 服务的进程环境中读取。密钥只从环境变量读取，不要提交到仓库。
 
 ### 3. 启动
 

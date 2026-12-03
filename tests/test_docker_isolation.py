@@ -12,6 +12,7 @@ import pytest
 
 from mycodex.sandbox import DockerSandbox
 import mycodex.sandbox as sandbox_module
+import mycodex.eval_runner as eval_runner_module
 from mycodex.eval_runner import _check_docker_image, load_eval_cases, run_evaluation
 from mycodex.providers import NormalizedMessage, ProviderConfig
 
@@ -99,13 +100,21 @@ def test_eval_agent_fixes_fixture_and_docker_verifies_result_without_provider_ap
     docker_version = _check_docker_image("python:3.12-slim")
     sandbox_results = []
     original_run = DockerSandbox.run
+    trajectories = []
+    original_agent = eval_runner_module.run_agent
 
     def record_sandbox_result(self, command, workspace, timeout, cancel_event=None, on_output=None):
         result = original_run(self, command, workspace, timeout, cancel_event, on_output)
         sandbox_results.append({"command": command, **result})
         return result
 
+    def record_agent_result(*args, **kwargs):
+        trajectory = original_agent(*args, **kwargs)
+        trajectories.append(trajectory)
+        return trajectory
+
     monkeypatch.setattr(DockerSandbox, "run", record_sandbox_result)
+    monkeypatch.setattr(eval_runner_module, "run_agent", record_agent_result)
 
     report = run_evaluation(
         [case],
@@ -118,7 +127,14 @@ def test_eval_agent_fixes_fixture_and_docker_verifies_result_without_provider_ap
     )
 
     assert client.request_count == 6
-    print(json.dumps(sandbox_results, indent=2))
+    if report["summary"]["passed"] != 1:
+        tool_results = [
+            {"tool_call_id": message.get("tool_call_id"), "content": message.get("content")}
+            for trajectory in trajectories
+            for message in trajectory.get("messages", [])
+            if message.get("role") == "tool"
+        ]
+        print(json.dumps({"sandbox_results": sandbox_results, "tool_results": tool_results}, indent=2))
     assert report["summary"]["passed"] == 1, {
         "case": report["cases"][0],
         "sandbox_results": sandbox_results,

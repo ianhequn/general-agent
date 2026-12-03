@@ -47,9 +47,10 @@ async function startNewTask(page, { waitForProvider = true } = {}) {
 
 async function ensureAdvancedSettingsOpen(page) {
   const settings = page.locator('#advancedSettings');
-  if (!(await settings.evaluate((element) => element.open))) {
-    await page.locator('#advancedSettings summary').click();
-  }
+  // This helper prepares a later test step. Mouse and keyboard interaction with
+  // <details> are covered explicitly near the start of the suite; toggling here
+  // can race provider initialization, which also sets the initial open state.
+  await settings.evaluate((element) => { element.open = true; });
   await page.waitForFunction(() => document.querySelector('#advancedSettings')?.open === true);
 }
 

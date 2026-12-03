@@ -152,7 +152,7 @@ class FakeClient:
         if model == "fake-stream-cancel":
             self.calls += 1
             on_text_delta("Partial model text before cancellation.")
-            time.sleep(0.8)
+            time.sleep(5)
             on_text_delta(" This late provider chunk must be ignored.")
             return NormalizedMessage(
                 "Partial model text before cancellation. This late provider chunk must be ignored.",
@@ -295,3 +295,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

@@ -10,6 +10,13 @@ No domain purchase or separate hosting account is required for this URL. A custo
 
 Only the static files in `site/` are uploaded. The Python service, desktop application, repository secrets, and other files are not part of the Pages artifact. GitHub Pages makes the uploaded site public, so check the `site/` directory for private information before publishing.
 
+## First deployment result
+
+- Deployment run: [47121563029](https://github.com/ianhequn/general-agent/actions/runs/47121563029) — `deploy` succeeded.
+- Public homepage and both local assets (`style.css`, `site.js`) returned HTTP 200.
+- Playwright opened the public URL, found the expected MyCodex title, and reported zero browser console errors.
+- At 390 px and 1440 px viewport widths, the deployed page's document width matched the viewport; no horizontal overflow was present.
+
 ## One-time setup
 
 1. Create a GitHub account and a public repository. A public repository can use GitHub Pages on GitHub Free.

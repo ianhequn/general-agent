@@ -22,6 +22,7 @@ MyCodex focuses on local-first work, interchangeable model providers, visible ap
 - `.github/workflows/desktop.yml` builds Windows NSIS, macOS DMG, and Linux AppImage installers on each push/PR, audits npm dependencies, and retains each installer artifact for 14 days. The successful hosted run is [47117845126](https://github.com/ianhequn/general-agent/actions/runs/47117845126); all three platform artifacts were uploaded.
 - CI explicitly runs `node node_modules/electron/install.js` after `npm ci`. The npm package can be present while its Electron runtime directory is absent, which otherwise makes `electronDist` packaging fail on clean runners.
 - The product site is live at <https://ianhequn.github.io/general-agent/> through GitHub Pages. The deployment steps and optional custom-domain path are documented in `docs/PUBLISHING_WITH_GITHUB_PAGES.md`. A custom domain, release signing, and auto-updates remain future release tasks.
+- First publish succeeded in [Pages workflow run 47121563029](https://github.com/ianhequn/general-agent/actions/runs/47121563029). Public browser verification: title correct, page/CSS/JS HTTP 200, zero browser console errors, and no horizontal overflow at 390 px or 1440 px.
 
 ## Repository regression
 

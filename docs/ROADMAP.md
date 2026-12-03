@@ -49,7 +49,7 @@
 | Web 工作台、SSE、取消与会话恢复 | 已实现 | 浏览器 E2E、HTTP/SSE 和恢复测试 |
 | 固定任务 Evals 与发布包 | 已实现；真实模型成功率尚未测量 | Fake-model 与 Docker baseline tests、wheel 干净安装 |
 | 开源发布材料 | README、MIT License、贡献说明和安全模型已齐备 | 推送后核对 GitHub 识别出的许可证、README 渲染和贡献链接 |
-| 远端跨平台 CI | 已在公开仓库完整通过；[workflow run #470755](https://github.com/ianhequn/general-agent/actions/runs/47075594132) 的 Linux/Windows/macOS Python 矩阵、Docker isolation、Chromium/Firefox/WebKit、wheel/sdist 安装、SDK wire tests、安全扫描与 workflow lint 全部成功 | 通过 |
+| 远端跨平台 CI | 已在公开仓库完整通过；[workflow run #470789](https://github.com/ianhequn/general-agent/actions/runs/47078932511) 的 Linux/Windows/macOS Python 矩阵、Docker isolation、Chromium/Firefox/WebKit、wheel/sdist 安装、SDK wire tests、安全扫描与 workflow lint 全部成功 | 通过 |
 
 当前剩余发布门槛是获得 Provider 凭据后运行显式真实 API smoke test，并在 Windows Docker Desktop 上执行原生 Sandbox 验收。真实 Provider smoke 会产生 API 请求。
 

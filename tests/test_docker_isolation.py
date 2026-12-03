@@ -109,7 +109,7 @@ def test_eval_agent_fixes_fixture_and_docker_verifies_result_without_provider_ap
     )
 
     assert client.request_count == 6
-    assert report["summary"]["passed"] == 1
+    assert report["summary"]["passed"] == 1, report["cases"][0]
     assert report["summary"]["total"] == 1
     assert report["summary"]["success_rate"] == 1.0
     assert report["summary"]["api_calls"] == 6

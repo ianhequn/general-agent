@@ -6,7 +6,6 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from urllib.error import URLError
@@ -47,80 +46,83 @@ def main() -> int:
     sentinel = "mycodex-wheel-smoke-secret-sentinel"
     environment = os.environ.copy()
     environment["DEEPSEEK_API_KEY"] = sentinel
-    with tempfile.TemporaryDirectory(prefix="mycodex-installed-web-") as temporary_directory:
-        process = subprocess.Popen(
-            [
-                sys.executable,
-                "-c",
-                "from mycodex.app import main; raise SystemExit(main())",
-                "--port",
-                str(port),
-            ],
-            cwd=temporary_directory,
-            env=environment,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-        )
-        log_output = bytearray()
+    # Use the isolated venv's Scripts/bin directory as cwd. On Windows a
+    # subprocess keeps its current directory open until termination has fully
+    # completed; deleting a TemporaryDirectory immediately after wait() can
+    # race with process teardown on hosted runners.
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "from mycodex.app import main; raise SystemExit(main())",
+            "--port",
+            str(port),
+        ],
+        cwd=Path(sys.executable).resolve().parent,
+        env=environment,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    log_output = bytearray()
 
-        def capture_output() -> None:
-            assert process.stdout is not None
-            for chunk in iter(lambda: process.stdout.read(4096), b""):
-                log_output.extend(chunk)
-                if len(log_output) > 65_536:
-                    del log_output[:-65_536]
+    def capture_output() -> None:
+        assert process.stdout is not None
+        for chunk in iter(lambda: process.stdout.read(4096), b""):
+            log_output.extend(chunk)
+            if len(log_output) > 65_536:
+                del log_output[:-65_536]
 
-        output_reader = threading.Thread(target=capture_output, daemon=True)
-        output_reader.start()
-        base_url = f"http://127.0.0.1:{port}"
-        try:
-            for _attempt in range(100):
-                if process.poll() is not None:
-                    output_reader.join(timeout=1)
-                    details = log_output.decode("utf-8", errors="replace")
-                    raise RuntimeError(f"Web process exited with {process.returncode}:\n{details}")
-                try:
-                    html, headers = _request(opener, base_url, timeout=1.0)
-                    break
-                except (OSError, URLError, TimeoutError):
-                    time.sleep(0.1)
-            else:
+    output_reader = threading.Thread(target=capture_output, daemon=True)
+    output_reader.start()
+    base_url = f"http://127.0.0.1:{port}"
+    try:
+        for _attempt in range(100):
+            if process.poll() is not None:
+                output_reader.join(timeout=1)
                 details = log_output.decode("utf-8", errors="replace")
-                raise RuntimeError(f"Web process did not become ready:\n{details}")
-
-            if b'id="advancedSettings"' not in html:
-                raise RuntimeError("Installed home page is missing the advanced settings control.")
-            if not headers.get("content-security-policy"):
-                raise RuntimeError("Installed home page is missing its Content-Security-Policy header.")
-
-            script, _ = _request(opener, f"{base_url}/static/app.js")
-            if len(script) < 100:
-                raise RuntimeError("Installed JavaScript asset is empty or incomplete.")
-
-            providers_payload, _ = _request(opener, f"{base_url}/api/providers")
-            providers = json.loads(providers_payload)
-            provider_ids = {provider.get("id") for provider in providers if isinstance(provider, dict)}
-            if not {"openai", "deepseek", "anthropic", "gemini"} <= provider_ids:
-                raise RuntimeError("Installed provider endpoint is missing a built-in provider.")
-            if sentinel.encode("ascii") in providers_payload:
-                raise RuntimeError("Provider endpoint exposed an API key value.")
-
-            health_payload, _ = _request(opener, f"{base_url}/api/health", timeout=10.0)
-            health = json.loads(health_payload)
-            if not isinstance(health.get("docker_available"), bool):
-                raise RuntimeError("Installed health endpoint returned an invalid Docker status.")
-            print("Installed Web entry point smoke passed (home, CSP, JS, providers, health).")
-            return 0
-        finally:
-            process.terminate()
+                raise RuntimeError(f"Web process exited with {process.returncode}:\n{details}")
             try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
-            output_reader.join(timeout=5)
-            if process.stdout is not None:
-                process.stdout.close()
+                html, headers = _request(opener, base_url, timeout=1.0)
+                break
+            except (OSError, URLError, TimeoutError):
+                time.sleep(0.1)
+        else:
+            details = log_output.decode("utf-8", errors="replace")
+            raise RuntimeError(f"Web process did not become ready:\n{details}")
+
+        if b'id="advancedSettings"' not in html:
+            raise RuntimeError("Installed home page is missing the advanced settings control.")
+        if not headers.get("content-security-policy"):
+            raise RuntimeError("Installed home page is missing its Content-Security-Policy header.")
+
+        script, _ = _request(opener, f"{base_url}/static/app.js")
+        if len(script) < 100:
+            raise RuntimeError("Installed JavaScript asset is empty or incomplete.")
+
+        providers_payload, _ = _request(opener, f"{base_url}/api/providers")
+        providers = json.loads(providers_payload)
+        provider_ids = {provider.get("id") for provider in providers if isinstance(provider, dict)}
+        if not {"openai", "deepseek", "anthropic", "gemini"} <= provider_ids:
+            raise RuntimeError("Installed provider endpoint is missing a built-in provider.")
+        if sentinel.encode("ascii") in providers_payload:
+            raise RuntimeError("Provider endpoint exposed an API key value.")
+
+        health_payload, _ = _request(opener, f"{base_url}/api/health", timeout=10.0)
+        health = json.loads(health_payload)
+        if not isinstance(health.get("docker_available"), bool):
+            raise RuntimeError("Installed health endpoint returned an invalid Docker status.")
+        print("Installed Web entry point smoke passed (home, CSP, JS, providers, health).")
+        return 0
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+        output_reader.join(timeout=5)
+        if process.stdout is not None:
+            process.stdout.close()
 
 
 if __name__ == "__main__":

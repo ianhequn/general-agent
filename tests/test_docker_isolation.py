@@ -118,6 +118,7 @@ def test_eval_agent_fixes_fixture_and_docker_verifies_result_without_provider_ap
     )
 
     assert client.request_count == 6
+    print(json.dumps(sandbox_results, indent=2))
     assert report["summary"]["passed"] == 1, {
         "case": report["cases"][0],
         "sandbox_results": sandbox_results,
